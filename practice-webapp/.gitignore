@@ -27,3 +27,5 @@ tmp/
 !/content/questions/**/assets/*.jpg
 !/content/questions/**/assets/*.jpeg
 !/content/questions/**/assets/*.webp
+/desktop/app-build/
+/desktop/release/

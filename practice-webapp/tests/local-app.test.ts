@@ -117,3 +117,44 @@ test("clean start, same-origin writes, restart and no background backup files", 
     assert.deepEqual(readdirSync(join(root, "data")), ["study.sqlite"]);
   }
 });
+
+test("desktop bank overlays edits and keeps bundled images and new questions", (t) => {
+  const root = mkdtempSync(join(tmpdir(), "practice-desktop-overlay-"));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const bundled = join(root, "content");
+  const overlay = join(root, "overlay");
+  mkdirSync(join(bundled, "questions/co/assets"), { recursive: true });
+  mkdirSync(join(overlay, "questions/co"), { recursive: true });
+  writeFileSync(join(bundled, path), fixture);
+  writeFileSync(
+    join(bundled, "questions/co/assets/diagram.png"),
+    Buffer.from([137, 80, 78, 71]),
+  );
+  const other = path.replace("000001", "000002");
+  writeFileSync(
+    join(bundled, other),
+    fixture.replaceAll("000001", "000002").replaceAll('"demo"', '"demo-2"'),
+  );
+  writeFileSync(
+    join(overlay, path),
+    fixture.replace("示例解析。", "本机编辑。"),
+  );
+  const service = createApp({
+    root,
+    editableContentDir: overlay,
+    overlayContent: true,
+  });
+  try {
+    assert.equal(service.repo.activeQuestionCount(), 2);
+    assert.match(
+      service.questionEditor.readMarkdown("q-000001").markdown,
+      /本机编辑/,
+    );
+    assert.match(
+      service.questionEditor.readMarkdown("q-000002").markdown,
+      /示例解析/,
+    );
+  } finally {
+    service.close();
+  }
+});

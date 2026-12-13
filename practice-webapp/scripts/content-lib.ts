@@ -46,6 +46,7 @@ export function reviewedAnswerStatus(
 export function validateQuestions(
   questions: Question[],
   root = contentRoot,
+  overlayRoot?: string,
 ): {
   errors: string[];
   warnings: string[];
@@ -74,11 +75,16 @@ export function validateQuestions(
     ]);
     for (const match of text.matchAll(/!\[[^\]]*\]\(([^)]+)\)/g)) {
       const url = match[1];
-      const file = resolve(root, q.markdownPath, "..", url);
+      const existsInBank = [root, overlayRoot].some((dir) => {
+        if (!dir) return false;
+        const file = resolve(dir, q.markdownPath, "..", url);
+        return (
+          file.startsWith(resolve(dir, "questions") + sep) && existsSync(file)
+        );
+      });
       if (
         !/^assets\/[a-zA-Z0-9._-]+\.(?:png|jpe?g|webp)$/i.test(url) ||
-        !file.startsWith(resolve(root, "questions") + sep) ||
-        !existsSync(file)
+        !existsInBank
       )
         errors.push(`${q.id} 题图引用无效 ${url}`);
     }
@@ -137,7 +143,10 @@ export function validateQuestions(
   return { errors, warnings };
 }
 
-export function loadMarkdownQuestions(root = contentRoot): Question[] {
+export function loadMarkdownQuestions(
+  root = contentRoot,
+  overlayRoot?: string,
+): Question[] {
   const walk = (dir: string): string[] =>
     readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
       e.isDirectory()
@@ -146,16 +155,17 @@ export function loadMarkdownQuestions(root = contentRoot): Question[] {
           ? [resolve(dir, e.name)]
           : [],
     );
-  const folder = resolve(root, "questions");
-  if (!existsSync(folder)) return [];
-  return walk(folder)
-    .sort()
-    .map((file) =>
-      parseQuestion(
-        readFileSync(file, "utf8"),
-        relative(root, file).split(sep).join("/"),
-      ),
-    )
+  const files = new Map<string, string>();
+  for (const dir of [root, overlayRoot]) {
+    if (!dir) continue;
+    const folder = resolve(dir, "questions");
+    if (!existsSync(folder)) continue;
+    for (const file of walk(folder).sort()) {
+      files.set(relative(dir, file).split(sep).join("/"), file);
+    }
+  }
+  return [...files]
+    .map(([path, file]) => parseQuestion(readFileSync(file, "utf8"), path))
     .sort((a, b) => {
       const rank = (value: string, order: string[]) => {
         const index = order.indexOf(value);

@@ -1,0 +1,24 @@
+appId: io.github.haiqiangzhang.sgccpractice
+productName: SGCC Practice Desktop
+artifactName: SGCC-Practice-${version}-${arch}-Setup.${ext}
+directories:
+  app: app-build
+  output: release
+asar: true
+files:
+  - main.mjs
+  - local-server.mjs
+  - package.json
+extraResources:
+  - from: app-build/site
+    to: site
+  - from: app-build/icon.png
+    to: icon.png
+win:
+  target: nsis
+  icon: app-build/icon.png
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  deleteAppDataOnUninstall: false
