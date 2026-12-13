@@ -73,10 +73,12 @@ export function Settings({
   };
   return (
     <div className="settings-workspace">
-      <Panel title="PWA 管理">
-        <PwaInstall />
-        <PwaUpdateNotice />
-      </Panel>
+      {import.meta.env.MODE !== "native" && (
+        <Panel title="PWA 管理">
+          <PwaInstall />
+          <PwaUpdateNotice />
+        </Panel>
+      )}
       <RecommendationSettings catalog={catalog} changed={changed} />
       <div className="settings-layout">
         <div>

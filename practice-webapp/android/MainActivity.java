@@ -2,6 +2,7 @@ package io.github.haiqiangzhang.sgccpractice;
 
 import android.app.Activity;
 import android.content.Context;
+import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
 import android.util.Log;
@@ -12,6 +13,11 @@ import android.webkit.WebResourceResponse;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.TextView;
+import android.widget.Toast;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
 import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.io.IOException;
@@ -27,6 +33,7 @@ public final class MainActivity extends Activity {
     private static CompletableFuture<JSONObject> startup;
     private WebView web;
     private TextView message;
+    private static final int BACKUP = 10, EXPORT = 11;
 
     private static void removeTree(File dir) throws IOException {
         File[] children = dir.listFiles();
@@ -132,6 +139,15 @@ public final class MainActivity extends Activity {
                 return new WebResourceResponse("text/plain", "utf-8", new ByteArrayInputStream(new byte[0]));
             }
         });
+        web.setDownloadListener((url, userAgent, disposition, type, length) -> {
+            boolean backup = url.equals(origin + "/api/backup");
+            if (!backup && !url.equals(origin + "/api/export")) return;
+            Intent picker = new Intent(Intent.ACTION_CREATE_DOCUMENT)
+                    .addCategory(Intent.CATEGORY_OPENABLE)
+                    .setType(backup ? "application/octet-stream" : "application/json")
+                    .putExtra(Intent.EXTRA_TITLE, backup ? "sgcc-study.sqlite" : "sgcc-study.json");
+            startActivityForResult(picker, backup ? BACKUP : EXPORT);
+        });
         CookieManager cookies = CookieManager.getInstance();
         cookies.setAcceptCookie(true);
         cookies.setCookie(origin, "sgcc_session=" + token + "; HttpOnly; Path=/; SameSite=Strict", ok -> {
@@ -142,6 +158,35 @@ public final class MainActivity extends Activity {
             }
             setContentView(web);
             web.loadUrl(origin + "/");
+        });
+    }
+
+    @Override protected void onActivityResult(int code, int result, Intent data) {
+        super.onActivityResult(code, result, data);
+        if ((code != BACKUP && code != EXPORT) || result != RESULT_OK ||
+                data == null || data.getData() == null) return;
+        Uri destination = data.getData();
+        startup.thenAcceptAsync(session -> {
+            HttpURLConnection connection = null;
+            try {
+                String path = code == BACKUP ? "/api/backup" : "/api/export";
+                connection = (HttpURLConnection) new URL(session.optString("origin") + path).openConnection();
+                connection.setInstanceFollowRedirects(false);
+                connection.setRequestProperty("Cookie", "sgcc_session=" + session.optString("token"));
+                if (connection.getResponseCode() != 200) throw new IOException("Export failed");
+                try (InputStream in = connection.getInputStream();
+                     OutputStream out = getContentResolver().openOutputStream(destination)) {
+                    if (out == null) throw new IOException("No output stream");
+                    byte[] buffer = new byte[65536];
+                    int size;
+                    while ((size = in.read(buffer)) != -1) out.write(buffer, 0, size);
+                }
+                runOnUiThread(() -> Toast.makeText(this, "文件已保存", Toast.LENGTH_SHORT).show());
+            } catch (IOException | SecurityException error) {
+                runOnUiThread(() -> Toast.makeText(this, "保存失败，请重试", Toast.LENGTH_SHORT).show());
+            } finally {
+                if (connection != null) connection.disconnect();
+            }
         });
     }
 

@@ -19,6 +19,9 @@ mac:
   icon: app-build/icon.png
   identity: "-"
   hardenedRuntime: false
+  # The app signature seals these static resources. They are not Mach-O binaries.
+  signIgnore:
+    - '/Contents/Resources/site/(content|dist)/'
   artifactName: SGCC-Practice-${version}-macOS-${arch}.${ext}
 win:
   artifactName: SGCC-Practice-${version}-Windows-${arch}.${ext}

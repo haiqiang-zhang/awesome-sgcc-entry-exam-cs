@@ -35,7 +35,22 @@
 > 等题库加载完成，验证网页可以打开，告诉我访问地址和下次启动的方法。
 > ```
 
-### 在自己的电脑上运行
+### 直接下载安装包
+
+打开 [最新版本](https://github.com/haiqiang-zhang/awesome-sgcc-entry-exam-cs/releases/latest)，在 **Assets** 中选择适合自己设备的文件。安装包自带题库，首次打开时也能离线使用，无需安装 Node.js。
+
+| 设备 | 文件名结尾 |
+| --- | --- |
+| Mac，Apple 芯片（M 系列） | `macOS-arm64.dmg` |
+| Mac，Intel 处理器 | `macOS-x64.dmg` |
+| Windows 64 位 | `Windows-x64.exe` |
+| Android 8.0 及以上（ARM64 或 x86_64） | `.apk` |
+
+Mac 用户可以在「关于本机」里查看芯片型号。macOS 版未经 Apple 公证，Windows 版没有发布者证书，系统可能会提示无法验证开发者身份。
+
+如果 Android 文件名以 `-test.apk` 结尾，该版本使用临时签名。**下一版无法直接覆盖安装，卸载会删除本机学习记录。**
+
+### 在自己的电脑上运行网页版
 
 1. 安装 [Node.js 24 或更高版本](https://nodejs.org/)。
 2. [下载项目 ZIP](https://github.com/haiqiang-zhang/awesome-sgcc-entry-exam-cs/archive/refs/heads/main.zip)，解压后打开 `practice-webapp` 文件夹。
@@ -105,6 +120,10 @@ ssh -N -L 4318:127.0.0.1:4318 用户名@服务器地址
 
 ## 数据管理
 
+网页版、桌面版和 Android 版各自保存学习记录。桌面版可通过「文件 → 打开学习数据目录」查看本机数据。Android 版将学习记录保存在应用的私有目录中。
+
+使用源码运行网页版时，文件保存在以下位置。
+
 | 内容 | 存放位置 |
 | --- | --- |
 | 题目、选项、答案和解析 | [`content/questions/`](content/questions/) 下按科目存放的 Markdown 文件 |
@@ -113,25 +132,4 @@ ssh -N -L 4318:127.0.0.1:4318 用户名@服务器地址
 
 **更新前请保留 `data/` 和自己修改过的题目。** 在网页里编辑题目会直接写回 Markdown 文件。应用不会自动备份，可在「设置」中手动下载或导出学习数据。
 
-### Windows 桌面版（维护者测试）
-
-桌面版复用本项目的网页、后端和题库。安装后双击快捷方式即可使用，
-不需要另装 Node.js 或启动终端；正常刷题可离线。桌面端默认使用本机
-`127.0.0.1:4319`，不同于网页版的 4318。学习记录和自改题目保存在
-应用的用户数据目录中，可从“文件 → 打开学习数据目录”查看；
-不会覆盖网页版的数据。切换版本前请先通过原版“设置”备份学习数据。
-
-使用 Node.js 24 或更高版本，在 `practice-webapp` 执行：
-
-```sh
-npm ci
-npm --prefix desktop ci
-npm --prefix desktop start
-npm --prefix desktop test
-```
-
-运行 `npm --prefix desktop run smoke` 会用临时数据目录做两次启动验证，不使用已有记录。
-在 Windows x64 上运行 `npm --prefix desktop run dist:win` 生成 NSIS 安装包，
-输出位于 `desktop/release/`。没有签名证书时仅作为开发测试包。
-不要提交生成的安装包或学习数据；在公开发布前，请维护者确认代码、
-题库和图片的分发权限。
+[维护者打包和发布指南](docs/release.md)
