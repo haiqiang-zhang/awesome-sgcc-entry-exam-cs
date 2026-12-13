@@ -34,7 +34,6 @@ base64 < "$HOME/sgcc-release.p12" | tr -d '\r\n' | gh secret set ANDROID_KEYSTOR
 gh secret set ANDROID_KEYSTORE_PASSWORD
 ```
 
-两个密钥都留空时，工作流会临时签名并把文件标记为 `-test.apk`。临时密钥随构建结束而删除，后续版本无法覆盖安装。只配置一项或密码错误会中止发布。
 
 ## 本地构建
 
