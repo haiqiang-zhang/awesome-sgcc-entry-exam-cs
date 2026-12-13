@@ -100,7 +100,7 @@ async function makeWindow() {
 }
 
 async function boot() {
-  const root = join(resources, "site");
+  const root = join(import.meta.dirname, "site");
   const editableContentDir = join(dataDir, "content");
   await mkdir(join(editableContentDir, "questions"), { recursive: true });
   const { createApp } = await import(
