@@ -17,19 +17,22 @@ git push origin main
 
 ## Android 签名
 
-要让用户直接覆盖升级，**首次正式发布前**请在仓库的 Settings → Secrets and variables → Actions 中设置两个仓库密钥，并在安全的位置保留签名文件和密码。
+Android 发布使用同一把密钥。构建完成后会核对 [签名证书的 SHA-256 指纹](../android/signer.sha256)。密钥缺失、密码错误或指纹不符时，工作流会停止发布。请妥善保管原始签名文件和密码，更新版本时不要重新生成密钥。
+
+仓库通过 Settings → Secrets and variables → Actions 中的两个 Secrets 安全地向签名步骤提供凭据。
 
 | 名称 | 内容 |
 | --- | --- |
 | `ANDROID_KEYSTORE_BASE64` | 单个签名密钥的 PKCS12 文件，编码为单行 Base64 |
 | `ANDROID_KEYSTORE_PASSWORD` | 密钥和密钥库共用的密码 |
 
-如果使用 JDK 和已登录的 GitHub CLI，可在项目目录执行以下命令。签名文件保存在用户主目录，第二个 `gh secret set` 命令会提示输入刚设置的密码。
+如果要在自己的 Fork 中首次发布独立应用，请使用自己的密钥。以下命令需要 JDK 和已登录的 GitHub CLI，在 `practice-webapp` 目录执行。签名文件保存在用户主目录。将生成的公开指纹文件随代码提交，私钥和密码只保存到 Secrets 及安全的备份位置。
 
 ```sh
 umask 077
 keytool -genkeypair -alias sgcc -keyalg RSA -keysize 3072 -validity 10000 \
   -storetype PKCS12 -keystore "$HOME/sgcc-release.p12"
+keytool -exportcert -alias sgcc -keystore "$HOME/sgcc-release.p12" | openssl dgst -sha256 -r | cut -d' ' -f1 > android/signer.sha256
 base64 < "$HOME/sgcc-release.p12" | tr -d '\r\n' | gh secret set ANDROID_KEYSTORE_BASE64
 gh secret set ANDROID_KEYSTORE_PASSWORD
 ```
@@ -56,6 +59,7 @@ Android 使用系统 WebView 和内嵌的 [Node.js Mobile](https://github.com/fo
 ```sh
 npm run build:native
 bash android/build.sh
+# 将两个签名凭据作为环境变量传入签名步骤
 bash android/sign.sh
 ```
 
