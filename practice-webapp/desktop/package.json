@@ -1,0 +1,16 @@
+{
+  "name": "sgcc-practice-desktop-build",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "npm --prefix .. run build && node build.mjs && electron app-build",
+    "test": "node --test local-server.test.mjs",
+    "smoke": "npm --prefix .. run build && node build.mjs && node smoke.mjs",
+    "dist:win": "npm --prefix .. run build && node build.mjs && electron-builder --win nsis --x64 --publish never"
+  },
+  "devDependencies": {
+    "electron": "45.7.0",
+    "electron-builder": "26.18.0"
+  }
+}

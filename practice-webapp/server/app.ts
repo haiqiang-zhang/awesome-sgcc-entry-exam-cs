@@ -102,6 +102,8 @@ export interface AppOptions {
   contentDir?: string;
   editableContentDir?: string;
   watchContent?: boolean;
+  /** Packaged apps can keep just their own edited files in the writable directory. */
+  overlayContent?: boolean;
   databasePath?: string;
   db?: DatabaseSync;
   importBank?: boolean;
@@ -125,10 +127,15 @@ export function createApp(options: AppOptions = {}) {
     editableContentDir,
   );
   if (options.importBank !== false) {
-    const questions = loadMarkdownQuestions(editableContentDir);
+    const importDir = options.overlayContent ? contentDir : editableContentDir;
+    const overlayDir =
+      options.overlayContent && editableContentDir !== contentDir
+        ? editableContentDir
+        : undefined;
+    const questions = loadMarkdownQuestions(importDir, overlayDir);
     if (!questions.length)
       throw new Error("题库为空，请检查 content/questions");
-    const { errors } = validateQuestions(questions, editableContentDir);
+    const { errors } = validateQuestions(questions, importDir, overlayDir);
     if (errors.length) throw new Error(errors.slice(0, 10).join("\n"));
     repo.importQuestions(questions);
   }
