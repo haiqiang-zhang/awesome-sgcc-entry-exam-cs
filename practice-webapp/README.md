@@ -30,7 +30,7 @@
 >
 > ```text
 > 请在本机安装并启动 SGCC 刷题 WebApp。
-> 仓库地址 https://github.com/haiqiang-zhang/sgcc-entry-exam-cs
+> 仓库地址 https://github.com/haiqiang-zhang/awesome-sgcc-entry-exam-cs
 > 确保已安装 Node.js 24 或更高版本。
 > 下载仓库，在 practice-webapp 目录运行 npm start。
 > 等题库加载完成，验证网页可以打开，告诉我访问地址和下次启动的方法。
@@ -39,7 +39,7 @@
 ### 在自己的电脑上运行
 
 1. 安装 [Node.js 24 或更高版本](https://nodejs.org/)。
-2. [下载项目 ZIP](https://github.com/haiqiang-zhang/sgcc-entry-exam-cs/archive/refs/heads/main.zip)，解压后打开 `practice-webapp` 文件夹。
+2. [下载项目 ZIP](https://github.com/haiqiang-zhang/awesome-sgcc-entry-exam-cs/archive/refs/heads/main.zip)，解压后打开 `practice-webapp` 文件夹。
 3. Windows 双击 `启动.cmd`，macOS 双击 `启动.command`。Linux 用户或双击无法启动时，在该文件夹打开终端，运行以下命令。
 
 ```sh
@@ -57,8 +57,8 @@ npm start
 **在服务器上**安装 Git 和 [Node.js 24 或更高版本](https://nodejs.org/)，然后运行以下命令。
 
 ```sh
-git clone --depth 1 https://github.com/haiqiang-zhang/sgcc-entry-exam-cs.git
-cd sgcc-entry-exam-cs/practice-webapp
+git clone --depth 1 https://github.com/haiqiang-zhang/awesome-sgcc-entry-exam-cs.git
+cd awesome-sgcc-entry-exam-cs/practice-webapp
 nohup npm start > practice.log 2>&1 &
 ```
 
