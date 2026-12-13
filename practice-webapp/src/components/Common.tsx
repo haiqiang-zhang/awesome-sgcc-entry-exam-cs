@@ -30,7 +30,7 @@ export const typeLabels: Record<QuestionType, string> = {
   "true-false": "判断题",
   short: "简答题",
 };
-export const questionTypes = Object.keys(typeLabels) as QuestionType[];
+export const questionTypes: QuestionType[] = ["single", "multiple", "true-false"];
 export function Loading() {
   return (
     <div className="loading-state">
