@@ -1,28 +1,31 @@
-import { mkdir, writeFile } from "node:fs/promises";
+import { copyFile, mkdir, readFile, writeFile } from "node:fs/promises";
 import sharp from "sharp";
-import { BookOpenCheck } from "lucide-react";
-import { createElement } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
+import { LAUNCH_BACKGROUND } from "../shared/pwa-brand.ts";
 
-const logo = renderToStaticMarkup(
-  createElement(BookOpenCheck, {
-    size: 512,
-    color: "#1e55b3",
-    strokeWidth: 1.8,
-  }),
+const logo = await readFile(
+  new URL("../public/grid-logo.svg", import.meta.url),
 );
-await mkdir("public/icons", { recursive: true });
-await writeFile("public/grid-logo.svg", logo);
+const icons = new URL("../public/icons/", import.meta.url);
+await mkdir(icons, { recursive: true });
+
 for (const size of [180, 192, 512, 1024]) {
-  const mark = await sharp(Buffer.from(logo))
-    .resize(Math.round(size * 0.64))
-    .png()
-    .toBuffer();
+  const markSize = size === 180 ? 116 : Math.round(size * 0.64);
+  const mark = await sharp(logo).resize(markSize, markSize).png().toBuffer();
   const name = size === 180 ? "grid-apple-touch-icon-v2" : `grid-icon-${size}`;
-  await sharp({
-    create: { width: size, height: size, channels: 3, background: "#fff" },
+  const png = await sharp({
+    create: {
+      width: size,
+      height: size,
+      channels: 3,
+      background: LAUNCH_BACKGROUND,
+    },
   })
     .composite([{ input: mark, gravity: "centre" }])
-    .png()
-    .toFile(`public/icons/${name}.png`);
+    .png({ compressionLevel: 9, palette: true, colours: 128 })
+    .toBuffer();
+  await writeFile(new URL(`${name}.png`, icons), png);
 }
+await copyFile(
+  new URL("grid-icon-512.png", icons),
+  new URL("grid-maskable-512.png", icons),
+);

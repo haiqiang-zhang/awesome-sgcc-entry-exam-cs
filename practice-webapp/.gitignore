@@ -13,7 +13,6 @@ tmp/
 *.bak
 *.tmp*
 .DS_Store
-/public/grid-logo.svg
 /public/icons/
 *.pdf
 *.xlsx

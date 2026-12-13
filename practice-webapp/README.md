@@ -1,6 +1,13 @@
-# SGCC 刷题 WebApp
+<p align="center">
+  <img src="public/grid-logo.svg" width="84" height="84" alt="SGCC 刷题 WebApp 标志">
+</p>
 
-这是一款为国家电网计算机类招聘考试准备的网页刷题工具（支持 PWA），收录了 16,567 道精选的[专业科目日常练习题](#题库范围)和 27 套按 2027 年考纲编排的模拟练习卷。
+<h1 align="center">SGCC 刷题 WebApp</h1>
+
+<p align="center">
+  面向国家电网计算机类招聘考试的网页刷题工具，支持 PWA。<br>
+  收录 <strong>16,567</strong> 道精选<a href="#题库范围">专业科目日常练习题</a>和 <strong>27</strong> 套按 2027 年考纲编排的模拟练习卷。
+</p>
 
 <p align="center">
   <a href="docs/screenshots/review.png"><img src="docs/screenshots/review.png" width="76%" alt="桌面端学习总览，查看进度和正确率，继续上次练习"></a>

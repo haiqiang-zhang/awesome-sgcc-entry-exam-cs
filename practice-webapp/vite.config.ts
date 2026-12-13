@@ -43,7 +43,7 @@ export default defineConfig({
             purpose: "any",
           },
           {
-            src: "/icons/grid-icon-512.png",
+            src: "/icons/grid-maskable-512.png",
             sizes: "512x512",
             type: "image/png",
             purpose: "maskable",
