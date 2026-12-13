@@ -1,0 +1,29 @@
+.wrong-review-overview .collection-statuses {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.wrong-review-ratio {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+  flex-shrink: 0;
+}
+.wrong-review-ratio strong {
+  font-size: 23px;
+  font-weight: 550;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-primary);
+}
+.wrong-review-ratio span {
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+@media (max-width: 600px) {
+  .wrong-review-overview .collection-overview-title p {
+    font-size: 11px;
+    line-height: 1.7;
+  }
+  .wrong-review-ratio strong {
+    font-size: 21px;
+  }
+}

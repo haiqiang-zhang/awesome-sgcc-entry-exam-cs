@@ -1,0 +1,227 @@
+.practice-answer-card[data-slot="card"] {
+  min-width: 0;
+  gap: 0;
+  padding: 0;
+  overflow: hidden;
+}
+.practice-answer-head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 14px 16px 0;
+}
+.practice-answer-head :is(h2, [data-slot="sheet-title"]) {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 650;
+  line-height: 1.4;
+}
+.practice-answer-head small {
+  margin-inline-start: auto;
+  white-space: nowrap;
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.practice-answer-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 11px 16px 16px;
+}
+.practice-answer-totals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px 16px;
+  font-size: 12px;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+.practice-answer-totals b { color: var(--text-primary); }
+.practice-answer-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px 10px;
+  font-size: 11px;
+  line-height: 16px;
+  color: var(--text-secondary);
+}
+.practice-answer-key span,
+.practice-answer-key i {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.practice-answer-key span {
+  gap: 4px;
+  white-space: nowrap;
+}
+.practice-answer-key i {
+  height: 12px;
+  width: 12px;
+  border-radius: 3px;
+  border: 1px solid var(--line);
+}
+.practice-answer-key i.practice-answer-current-key {
+  border: 2px solid var(--progress);
+}
+.practice-answer-jump input {
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--card);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 12px;
+}
+.practice-answer-body button:not(:disabled) {
+  cursor: pointer;
+}
+.practice-answer-numbers {
+  min-height: 0;
+  max-height: min(46dvh, 350px);
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  overflow-anchor: none;
+  scrollbar-gutter: stable;
+}
+.practice-answer-grid {
+  display: grid;
+  align-content: start;
+}
+.practice-answer-numbers button {
+  position: relative;
+  height: 100%;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  color: var(--text-primary);
+  background: var(--card);
+  font: inherit;
+  font-size: 13px;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.practice-answer-numbers button > .answer-outcome-mark {
+  position: absolute;
+  right: 2px;
+  bottom: 2px;
+  width: 8px;
+  height: 8px;
+}
+.practice-answer-body [data-outcome="seen"] {
+  --answer-state: var(--progress);
+}
+.practice-answer-numbers button > .answer-reading-mark {
+  position: absolute;
+  bottom: 2px;
+  left: 2px;
+  width: 11px;
+  height: 11px;
+  color: var(--text-secondary);
+}
+.practice-answer-numbers button:is([data-outcome="seen"], [data-outcome="done"]) > .answer-outcome-mark {
+  width: 11px;
+  height: 11px;
+}
+.practice-answer-body :is([data-outcome="correct"], [data-outcome="done"]) {
+  --answer-state: var(--correct);
+}
+.practice-answer-body [data-outcome="wrong"] {
+  --answer-state: var(--danger);
+}
+.practice-answer-body [data-outcome="ungraded"] {
+  --answer-state: var(--warning);
+}
+.practice-answer-body [data-outcome="answered"] {
+  --answer-state: var(--unanswered);
+}
+.practice-answer-body
+  [data-outcome]:not([data-outcome="unanswered"], [data-outcome="unread"]) {
+  color: var(--answer-state);
+  border-color: color-mix(in srgb, var(--answer-state) 32%, var(--card));
+  background: color-mix(in srgb, var(--answer-state) 8%, var(--card));
+}
+.practice-answer-numbers button[aria-current] {
+  box-shadow: inset 0 0 0 2px var(--progress);
+  font-weight: 700;
+}
+.practice-answer-body
+  :is(button, input, .practice-answer-numbers):focus-visible {
+  outline: 2px solid var(--progress);
+  outline-offset: 2px;
+}
+.practice-answer-numbers button:focus-visible {
+  outline-offset: -2px;
+}
+@media (hover: hover) {
+  .practice-answer-numbers button:not(:disabled):hover {
+    border-color: var(--text-secondary);
+  }
+}
+.practice-answer-jump {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 6px;
+}
+.practice-answer-jump input {
+  min-width: 0;
+  padding-inline: 8px;
+}
+.practice-answer-error {
+  margin: 0;
+  color: var(--danger);
+  font-size: 12px;
+}
+.practice-answer-trigger[data-slot="button"] {
+  gap: 5px;
+  padding: 0 7px;
+  min-height: 32px;
+  font-size: 12px;
+}
+.practice-answer-sheet[data-slot="sheet-content"] {
+  gap: 0;
+  max-height: 84dvh;
+  border-radius: 14px 14px 0 0;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+html.pwa-viewport .practice-answer-sheet[data-slot="sheet-content"] {
+  bottom: var(--app-viewport-bottom, 0px);
+  max-height: min(84dvh, var(--app-viewport-height, 100dvh));
+}
+.practice-answer-sheet .practice-answer-head,
+.practice-answer-sheet .practice-answer-body {
+  width: min(100%, 620px);
+  margin-inline: auto;
+}
+.practice-answer-sheet .practice-answer-head {
+  align-items: center;
+  padding: 9px 16px;
+  border-bottom: 1px solid var(--line);
+}
+.practice-answer-sheet .practice-answer-head [data-slot="button"] {
+  width: 40px;
+  height: 40px;
+}
+.practice-answer-sheet .practice-answer-body {
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  min-height: 0;
+}
+.practice-answer-sheet .practice-answer-key {
+  font-size: 12px;
+}
+.practice-answer-sheet .practice-answer-numbers {
+  max-height: min(59dvh, 480px);
+  min-height: 44px;
+}
+.practice-answer-sheet .practice-answer-numbers button {
+  font-size: 14px;
+}
+.practice-answer-sheet .practice-answer-jump :is(button, input) {
+  height: 44px;
+}
+.practice-answer-sheet .practice-answer-jump input {
+  font-size: 16px;
+}
+.practice-answer-sheet .practice-answer-body > :not(.practice-answer-numbers) {
+  flex-shrink: 0;
+}

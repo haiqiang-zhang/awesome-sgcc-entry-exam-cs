@@ -1,0 +1,32 @@
+.settings-workspace {
+  max-width: 960px;
+}
+.settings-workspace .settings-layout {
+  display: block;
+}
+.settings-workspace .settings-layout > aside {
+  border: 0;
+  padding: 0;
+}
+.settings-workspace .settings-layout > *,
+.settings-workspace .settings-form {
+  min-width: 0;
+}
+.settings-workspace .settings-form,
+.settings-workspace .recitation-scope-fields {
+  max-width: 760px;
+}
+.settings-workspace .backup-option {
+  background: transparent;
+  padding: 12px 0;
+  border-radius: 0;
+}
+.settings-workspace .backup-icon {
+  background: transparent;
+  color: var(--text-secondary);
+}
+.settings-workspace .privacy-note {
+  background: transparent;
+  border-radius: 0;
+  padding: 0;
+}

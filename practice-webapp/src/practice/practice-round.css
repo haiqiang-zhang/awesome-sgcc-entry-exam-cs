@@ -1,0 +1,515 @@
+.practice-resume {
+  margin-bottom: 20px;
+  display: flex;
+  gap: 28px;
+  align-items: center;
+}
+.resume-copy {
+  min-width: 0;
+  flex: 1;
+}
+.resume-heading h2 {
+  font-size: 18px;
+  line-height: 1.4;
+  margin: 0;
+}
+.resume-heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  letter-spacing: normal;
+}
+.resume-scope {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: baseline;
+  margin-top: 8px;
+  line-height: 1.7;
+}
+.resume-scope span {
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.practice-resume p {
+  margin: 10px 0 8px;
+  font-size: 14px;
+}
+.resume-position {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 12px;
+  font-variant-numeric: tabular-nums;
+}
+.resume-position > span { white-space: nowrap; }
+.resume-copy > small {
+  display: block;
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+.resume-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 4px 8px;
+  max-width: 45%;
+}
+.resume-hero {
+  padding: 4px 0 18px;
+  color: var(--text-primary);
+}
+.resume-hero h2 {
+  font-size: 20px;
+  line-height: 1.4;
+  margin: 0;
+  letter-spacing: -0.02em;
+}
+.resume-hero .resume-scope span {
+  color: var(--text-secondary);
+}
+.resume-strip {
+  padding: 0 0 16px;
+}
+.resume-strip .resume-scope {
+  margin-top: 8px;
+}
+.resume-strip p {
+  margin: 9px 0;
+  color: var(--text-secondary);
+}
+.round-list-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.round-list-description {
+  color: var(--text-secondary);
+  font-size: 14px;
+  margin-top: 0;
+}
+.round-resume-list {
+  display: grid;
+  gap: 12px;
+  padding-bottom: 14px;
+}
+.round-resume-list > button {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 18px;
+  text-align: left;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  padding: 12px 0;
+  background: transparent;
+  color: var(--text-primary);
+  cursor: pointer;
+  font: inherit;
+}
+.round-resume-list > button:hover {
+  background: var(--accent-soft);
+}
+.round-resume-list > button div {
+  min-width: 0;
+  display: grid;
+  gap: 6px;
+}
+.round-resume-list span {
+  font-size: 13px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.round-resume-list small {
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+.practice-page-heading {
+  container: practice-heading / inline-size;
+  width: 100%;
+  min-width: 0;
+}
+.practice-top {
+  display: flex;
+  align-items: center;
+  gap: clamp(12px, 1.5vw, 24px);
+  width: 100%;
+}
+.practice-back[data-slot="button"] {
+  min-height: 44px;
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+.practice-context {
+  flex: 1;
+  min-width: 0;
+}
+.practice-top .practice-context h1 {
+  margin: 0;
+  color: var(--text-primary);
+  font-size: 21px;
+  font-weight: 650;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.practice-context-topic {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 1px 8px;
+  color: var(--text-secondary);
+  font-size: 12px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.practice-context-topic > span + span::before {
+  content: "/";
+  margin-right: 8px;
+  color: var(--text-secondary);
+}
+.practice-position {
+  flex: none;
+  display: grid;
+  justify-items: end;
+  gap: 1px;
+  color: var(--text-secondary);
+  font-size: 12px;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+.practice-count,
+.round-progress-count {
+  font-variant-numeric: tabular-nums;
+}
+.practice-count strong {
+  color: var(--text-primary);
+  font-size: 18px;
+  font-weight: 650;
+}
+.round-progress-summary {
+  flex: 0 1 245px;
+  min-width: 190px;
+  padding-inline-start: 8px;
+}
+.round-progress-meter {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 5px 8px;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.round-progress-title {
+  color: var(--accent-dark);
+  font-weight: 600;
+}
+.round-progress-count {
+  margin-inline-start: auto;
+  color: var(--text-secondary);
+}
+.round-progress-count strong {
+  font-weight: 650;
+  color: var(--progress);
+}
+.round-progress-track {
+  flex: 0 0 100%;
+  overflow: hidden;
+  height: 3px;
+  background: var(--progress-track);
+  border-radius: 2px;
+}
+.round-progress-fill {
+  display: block;
+  height: 100%;
+  background: var(--progress);
+  transform-origin: left;
+  transition: transform 240ms ease-out;
+}
+.round-progress-detail {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  margin: 0 0 12px;
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+.round-progress-detail small {
+  font-size: inherit;
+}
+.round-report {
+  margin-bottom: 16px;
+
+}
+.random-practice-summary[aria-label] {
+  margin-block-start: 0;
+}
+@container practice-heading (max-width: 690px) {
+  .practice-top {
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr) auto;
+    gap: 6px clamp(4px, 2cqi, 8px);
+  }
+  .practice-back[data-slot="button"] {
+    min-width: 44px;
+    width: 44px;
+    height: 44px;
+  }
+  .practice-back-label {
+    display: none;
+  }
+  .practice-top .practice-context h1 {
+    font-size: clamp(16px, 5.5cqi, 17px);
+    text-wrap: balance;
+  }
+  .round-progress-summary {
+    grid-column: 1 / -1;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .round-progress-fill {
+    transition: none;
+  }
+}
+@media (forced-colors: active) {
+  .round-progress-track,
+  .round-progress-fill {
+    forced-color-adjust: none;
+  }
+  .round-progress-track {
+    background: Canvas;
+    outline: 1px solid CanvasText;
+  }
+  .round-progress-fill {
+    background: Highlight;
+  }
+}
+@media (max-width: 700px) {
+  .practice-resume {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+  .resume-hero {
+    padding: 0 0 16px;
+  }
+  .resume-strip {
+    padding: 0 0 16px;
+  }
+  .resume-actions {
+    flex-direction: row;
+    max-width: none;
+    justify-content: flex-start;
+  }
+  .resume-scope {
+    gap: 4px 10px;
+  }
+}
+
+.round-history-entry {
+  display: flex;
+  justify-content: flex-end;
+  margin: -8px 0 16px;
+}
+.practice-history-dialog .dialog-heading {
+  padding: 26px 28px 12px;
+}
+.practice-history-dialog .dialog-body {
+  padding: 8px 28px 18px;
+}
+.round-history-kicker {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 400;
+}
+.round-list-title h2 {
+  margin: 8px 0 0;
+  font-size: 25px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+.round-history-filters[data-slot="toggle-group"] {
+  margin: 20px 0;
+}
+.round-history-filters [data-slot="toggle-group-item"] {
+  gap: 8px;
+  min-height: 44px;
+}
+.round-history-count {
+  font-size: 12px;
+  opacity: 0.7;
+}
+.round-history-notice {
+  margin-bottom: 16px;
+}
+.round-history-loading {
+  height: 2px;
+  margin-bottom: 12px;
+  border-radius: 3px;
+}
+.round-history-item {
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+  padding: 14px 0;
+}
+.round-history-item-header,
+.round-history-title,
+.round-history-progress,
+.round-history-item-footer {
+  display: flex;
+  align-items: center;
+}
+.round-history-item-header,
+.round-history-progress,
+.round-history-item-footer {
+  justify-content: space-between;
+  gap: 12px;
+}
+.round-history-title {
+  gap: 10px;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+.round-history-title strong {
+  color: var(--text-primary);
+  font-size: 16px;
+}
+.round-history-item .round-delete-button {
+  color: var(--text-secondary);
+}
+.round-history-item .round-delete-button:hover {
+  color: #a06048;
+  background: #faf0e8;
+}
+.round-history-item p.round-history-scope {
+  margin: 12px 0 16px;
+  color: var(--text-secondary);
+  font-size: 13px;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+.round-history-progress {
+  color: var(--text-primary);
+  font-size: 13px;
+  margin-bottom: 10px;
+  flex-wrap: wrap;
+}
+.round-history-progress small,
+.round-history-item-footer > small {
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+.round-history-item-footer {
+  margin-top: 8px;
+}
+.round-history-empty {
+  padding: 40px 16px;
+  text-align: center;
+  color: var(--text-secondary);
+}
+.round-history-empty h3 {
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--text-primary);
+}
+.round-history-empty p {
+  font-size: 13px;
+  line-height: 1.7;
+}
+.round-history-pagination {
+  display: flex;
+  justify-content: center;
+  margin-top: 8px;
+}
+.practice-history-dialog .round-history-bottom {
+  justify-content: space-between;
+  padding: 12px 24px;
+
+  background: var(--canvas);
+}
+.round-history-bottom > span {
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+.round-delete-dialog .dialog-heading {
+  padding: 24px 24px 14px;
+}
+.round-delete-dialog .dialog-heading h2 {
+  font-size: 21px;
+  margin: 14px 0 0;
+  font-weight: 600;
+}
+.round-delete-symbol {
+  display: inline-flex;
+  padding: 12px;
+  border-radius: var(--radius-lg);
+  color: #a06a4c;
+  background: #f8eee4;
+}
+.round-delete-preview {
+  padding: 12px 0;
+
+}
+.round-delete-preview strong {
+  color: var(--text-primary);
+  font-size: 15px;
+}
+.round-delete-preview p {
+  color: var(--text-secondary);
+  line-height: 1.7;
+  font-size: 12px;
+  margin: 9px 0;
+}
+.round-delete-preview small {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+.round-delete-description {
+  font-size: 14px;
+  line-height: 1.8;
+  color: var(--text-primary);
+  margin: 20px 0 10px;
+}
+.round-delete-preserved {
+  font-size: 13px;
+  line-height: 1.8;
+  color: var(--text-secondary);
+  margin-bottom: 0;
+}
+.round-delete-dialog .dialog-footer {
+  padding: 14px 24px 24px;
+  gap: 12px;
+}
+@media (max-width: 600px) {
+  .practice-history-dialog .dialog-heading {
+    padding: 22px 20px 10px;
+  }
+  .practice-history-dialog .dialog-body {
+    padding: 8px 18px 16px;
+  }
+  .round-history-item {
+    padding: 12px 0;
+  }
+  .round-history-progress {
+    gap: 6px;
+  }
+  .practice-history-dialog .round-history-bottom {
+    align-items: center;
+    padding: 12px 18px;
+    gap: 10px;
+  }
+  .round-history-bottom > span {
+    max-width: 210px;
+    line-height: 1.6;
+  }
+}

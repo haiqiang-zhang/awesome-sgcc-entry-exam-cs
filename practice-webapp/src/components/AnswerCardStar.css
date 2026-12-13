@@ -1,0 +1,16 @@
+.answer-card-star {
+  flex: none;
+  color: var(--favorite);
+  pointer-events: none;
+}
+:is(.practice-answer-grid, .exam-number-grid) button > .answer-card-star {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  width: 10px;
+  height: 10px;
+}
+.exam-number-grid .answer-card-star:has(+ .answer-card-star) {
+  left: 3px;
+  right: auto;
+}

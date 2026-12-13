@@ -1,0 +1,39 @@
+.question-sources {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr));
+  align-items: start;
+  gap: 16px 24px;
+  margin-top: 28px;
+}
+.question-sources-heading {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--muted-foreground);
+}
+.question-sources-heading h3 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+.question-source-group {
+  min-width: 0;
+}
+
+.question-source-group h4 {
+  margin: 0 0 8px;
+  color: var(--text-primary);
+  font-size: 13px;
+  font-weight: 600;
+}
+.question-source-entry + .question-source-entry {
+  margin-top: 14px;
+}
+.source-edition-name {
+  margin: 0 0 10px;
+  font-size: 11px;
+  line-height: 1.6;
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+}

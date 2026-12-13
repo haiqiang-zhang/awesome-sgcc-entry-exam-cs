@@ -1,0 +1,142 @@
+.study-overview {
+  container: study-overview / inline-size;
+}
+.study-overview .coverage-card {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-width: 0;
+  padding: 8px 0 22px;
+}
+.coverage-card .welcome-copy {
+  flex: 1;
+  min-width: 0;
+  max-width: 640px;
+}
+.coverage-card h2,
+.study-overview .overview-banks h2 {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 650;
+  line-height: 1.4;
+}
+.coverage-card .welcome-copy > p {
+  margin: 5px 0 0;
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+.coverage-progress {
+  max-width: 470px;
+  margin: 16px 0;
+}
+.coverage-progress-label {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 6px;
+  margin-bottom: 7px;
+  color: var(--text-secondary);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.coverage-progress-label strong {
+  color: var(--text-primary);
+  font-weight: 600;
+}
+.coverage-illustration {
+  position: relative;
+  width: 135px;
+  height: 108px;
+  flex: none;
+}
+.book-star {
+  position: absolute;
+  right: 4px;
+  top: 1px;
+  color: #737373;
+  font-size: 18px;
+}
+.coverage-book {
+  display: flex;
+  position: absolute;
+  inset: 8px 26px 10px auto;
+  width: 66px;
+  gap: 6px;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  padding-inline-start: 11px;
+  transform: rotate(8deg);
+  border: 1px solid #555;
+  border-left-width: 3px;
+  border-radius: 1px 3px 3px 1px;
+  background: #fff;
+  color: #292929;
+  box-shadow:
+    -3px 2px 0 #fff,
+    -4px 3px 0 #777;
+}
+.coverage-book .sgcc-book-label {
+  font-size: 9px;
+  letter-spacing: 0.12em;
+}
+.coverage-book .sgcc-book-label small {
+  display: block;
+  font-size: 8px;
+  letter-spacing: 0.15em;
+  margin-top: 0;
+}
+.coverage-card .hero-actions {
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 12px;
+}
+.study-overview .metrics-grid {
+  display: grid;
+  gap: 12px;
+  border: 0;
+  padding: 0;
+  margin: 16px 0 24px;
+}
+.study-overview .overview-banks {
+  display: block;
+  margin: 0 0 24px;
+}
+.overview-bank-index {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 12px;
+  margin-top: 10px;
+}
+.study-overview .overview-banks strong {
+  font-size: 13px;
+}
+.study-overview .overview-banks small {
+  margin-left: auto;
+  text-align: right;
+  font-size: 11px;
+}
+@container study-overview (max-width: 580px) {
+  .coverage-illustration {
+    display: none;
+  }
+  .study-overview .metrics-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    row-gap: 18px;
+  }
+  .overview-bank-index {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 760px) {
+  .coverage-illustration {
+    display: none;
+  }
+  .study-overview .metrics-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    row-gap: 18px;
+  }
+  .overview-bank-index {
+    grid-template-columns: 1fr;
+  }
+}

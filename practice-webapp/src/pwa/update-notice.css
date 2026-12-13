@@ -1,0 +1,96 @@
+.pwa-update-notice {
+  --notice-gap: 16px;
+  --notice-clearance: 0px;
+  position: fixed;
+  z-index: 45;
+  right: max(var(--notice-gap), env(safe-area-inset-right));
+  bottom: calc(
+    var(--app-viewport-bottom, 0px) + var(--notice-clearance) +
+      var(--notice-gap) + env(safe-area-inset-bottom, 0px)
+  );
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 8px 12px;
+  width: 290px;
+  max-width: calc(
+    100% - max(var(--notice-gap), env(safe-area-inset-left)) -
+      max(var(--notice-gap), env(safe-area-inset-right))
+  );
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--card);
+  color: var(--card-foreground);
+  box-shadow:
+    0 6px 24px rgb(0 0 0 / 12%),
+    0 1px 4px rgb(0 0 0 / 6%);
+}
+.pwa-update-icon {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  color: var(--progress);
+  background: color-mix(in srgb, currentColor 9%, var(--card));
+}
+.pwa-update-notice[data-error="true"] .pwa-update-icon {
+  color: var(--warning);
+}
+.pwa-update-copy {
+  display: grid;
+  gap: 2px;
+  line-height: 1.45;
+}
+.pwa-update-copy strong {
+  font-size: 14px;
+  font-weight: 600;
+}
+.pwa-update-copy small {
+  font-size: 12px;
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+}
+.pwa-update-actions {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+}
+.pwa-update-apply {
+  background: var(--progress);
+  color: white;
+}
+.pwa-update-apply:hover {
+  background: color-mix(in srgb, var(--progress) 86%, black);
+}
+body:has(.is-practicing .practice-dock) .pwa-update-notice {
+  --notice-clearance: 110px;
+}
+@media (max-width: 767px) {
+  .pwa-update-notice {
+    --notice-gap: 12px;
+  }
+  body:has(.mobile-bottom-nav) .pwa-update-notice {
+    --notice-clearance: 64px;
+  }
+  .pwa-update-actions button {
+    min-height: 44px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .pwa-update-notice {
+    animation: pwa-notice-appear 160ms ease-out;
+  }
+  @keyframes pwa-notice-appear {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+}

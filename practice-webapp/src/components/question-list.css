@@ -1,0 +1,15 @@
+.library-results {
+  position: relative;
+}
+.library-results[aria-busy="true"] .question-list {
+  opacity: 0.65;
+}
+.library-loading[data-slot="progress"] {
+  position: absolute;
+  inset: -4px 0 auto;
+  height: 2px;
+  z-index: 1;
+}
+.library-results > [data-slot="alert"] {
+  margin-bottom: 16px;
+}

@@ -1,0 +1,127 @@
+.random-practice-dialog.dialog-panel {
+  max-width: 560px;
+}
+.random-practice-title.dialog-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 22px 28px 12px;
+}
+.random-practice-content.dialog-body {
+  padding: 0 28px 8px;
+}
+.random-practice-intro {
+  margin: 0 0 22px;
+  color: var(--text-secondary);
+  font-size: 13px;
+  line-height: 1.8;
+}
+.random-practice-section-label {
+  margin-bottom: 10px;
+  color: var(--text-primary);
+  font-size: 13px;
+  font-weight: 600;
+}
+.random-practice-scope {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-bottom: 24px;
+}
+.random-practice-scope [data-slot="badge"] {
+  max-width: 100%;
+  height: auto;
+  min-height: 26px;
+}
+.random-practice-attempts {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.random-practice-attempts [data-slot="toggle-group-item"] {
+  min-height: 44px;
+}
+.random-practice-helper {
+  margin: 9px 0 0;
+  color: var(--text-secondary);
+  font-size: 12px;
+  line-height: 1.8;
+}
+.random-practice-verified {
+  margin: 20px 0;
+  padding: 16px 0;
+
+
+}
+.random-practice-verified .control-switch-label {
+  width: 100%;
+  justify-content: space-between;
+  margin: 0;
+}
+.random-practice-verified .control-label-text {
+  font-size: 14px;
+  font-weight: 600;
+}
+.random-practice-verified .random-practice-helper {
+  margin-top: 2px;
+}
+.random-practice-count {
+  display: flex;
+  align-items: baseline;
+  justify-content: flex-start;
+  gap: 8px;
+  min-height: 40px;
+  margin-bottom: 12px;
+  padding: 4px 0;
+  color: var(--text-primary);
+  font-size: 13px;
+}
+.random-practice-count strong {
+  font-size: 25px;
+  font-weight: 650;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+}
+.random-practice-round-note {
+  margin: 15px 0 12px;
+  color: var(--text-secondary);
+  font-size: 12px;
+  line-height: 1.8;
+  text-align: left;
+}
+.random-practice-actions.dialog-footer {
+  gap: 6px;
+  padding: 16px 28px 22px;
+
+}
+.random-practice-actions > [data-slot="button"][data-variant="default"] {
+  min-width: 184px;
+}
+@media (max-width: 599px) {
+  .random-practice-dialog .dialog-panel {
+    align-items: flex-end;
+  }
+  .random-practice-dialog.dialog-panel {
+    width: 100%;
+    max-width: none;
+    max-height: calc(100dvh - max(16px, env(safe-area-inset-top)));
+    margin: 0;
+  }
+  .random-practice-title.dialog-heading {
+    padding: 19px 20px 12px;
+  }
+  .random-practice-content.dialog-body {
+    padding-right: max(20px, env(safe-area-inset-right));
+    padding-left: max(20px, env(safe-area-inset-left));
+  }
+  .random-practice-actions.dialog-footer {
+    padding: 14px max(20px, env(safe-area-inset-right))
+      max(18px, env(safe-area-inset-bottom))
+      max(20px, env(safe-area-inset-left));
+  }
+  .random-practice-actions > [data-slot="button"][data-variant="default"] {
+    flex: 1;
+    min-width: 0;
+  }
+}

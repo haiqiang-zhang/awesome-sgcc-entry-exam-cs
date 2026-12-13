@@ -1,0 +1,44 @@
+.question-type-badge {
+  --type-ink: var(--text-secondary);
+  --type-icon-size: 18px;
+  min-height: 30px;
+  gap: 6px;
+  padding: 3px 9px;
+  border-radius: var(--radius-sm);
+  border-color: color-mix(in srgb, var(--type-ink) 25%, var(--card));
+  background-color: color-mix(in srgb, var(--type-ink) 9%, var(--card));
+  color: var(--type-ink);
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 650;
+}
+.question-type-badge[data-type="single"] {
+  --type-ink: #174ca1;
+}
+.question-type-badge[data-type="multiple"] {
+  --type-ink: #6a32a0;
+}
+.question-type-badge[data-type="true-false"] {
+  --type-ink: #89480b;
+}
+.question-type-badge[data-size="compact"] {
+  --type-icon-size: 15px;
+  min-height: 24px;
+  gap: 4px;
+  padding: 2px 6px;
+  font-size: 13px;
+  line-height: 18px;
+}
+.question-type-badge > svg {
+  width: var(--type-icon-size);
+  height: var(--type-icon-size);
+  flex: none;
+}
+.question-attributes + .question-stem,
+.exam-question-stem > .markdown {
+  margin-top: 8px;
+}
+.question-stem > .markdown > :first-child,
+.exam-question-stem > .markdown > :first-child {
+  margin-top: 0;
+}

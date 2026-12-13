@@ -1,0 +1,79 @@
+import { FileText } from "lucide-react";
+import type { Question, QuestionPaper } from "../../shared/types";
+import {
+  paperAnswerReference,
+  questionSourceGroups,
+  type SourceEntry,
+} from "../../shared/question-sources";
+import "./QuestionSources.css";
+
+export function PaperAnswerReference({
+  question,
+  paper,
+  canGrade,
+}: {
+  question: Question;
+  paper: QuestionPaper;
+  canGrade: boolean;
+}) {
+  const ref = paperAnswerReference(question, paper, canGrade);
+  if (!ref) return null;
+  return (
+    <p className="muted paper-answer-reference" data-paper-answer-reference="">
+      {paper.name}第 {ref.number} 题原卷答案 {ref.answer}
+      {ref.mapped && `（对应本题 ${ref.mapped}）`}
+    </p>
+  );
+}
+
+/** All editions remain inspectable without repeating the primary source. */
+export function QuestionSources({ question: q }: { question: Question }) {
+  const groups = questionSourceGroups(q);
+  return (
+    <section className="question-sources" aria-label="题目来源">
+      <div className="question-sources-heading">
+        <FileText size={17} aria-hidden="true" />
+        <h3>题目来源</h3>
+      </div>
+      {groups.map(({ bank, entries }) => (
+        <div
+          key={bank?.id ?? "unattributed"}
+          className="question-source-group"
+          role="group"
+          aria-label={bank?.name ?? "其他来源"}
+          data-source-bank={bank?.id ?? ""}
+        >
+          <h4>{bank?.name ?? "其他来源"}</h4>
+          {entries.map((entry, index) => (
+            <SourceRecord
+              key={`${q.id}-${index}`}
+              entry={entry}
+              showFile={entries.length > 1}
+            />
+          ))}
+        </div>
+      ))}
+    </section>
+  );
+}
+
+function SourceRecord({
+  entry: { source },
+  showFile,
+}: {
+  entry: SourceEntry;
+  showFile: boolean;
+}) {
+  const paper = source.printedPaper ?? source.paper;
+  const number = source.printedQuestionNumber ?? source.originalNumber;
+  const parts = [
+    (showFile || source.simulationPaperId || source.paperScope === "mixed") &&
+    !source.file.startsWith("SKM_")
+      ? source.file
+      : "",
+    paper && source.paperScope !== "mixed" ? `第 ${paper} 套` : "",
+    number ? `第 ${number} 题` : "",
+  ].filter(Boolean);
+  if (!parts.length) return null;
+  return <p className="source-edition-name">{parts.join(" · ")}</p>;
+}

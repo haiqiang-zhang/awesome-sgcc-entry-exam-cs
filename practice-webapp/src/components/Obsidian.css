@@ -1,0 +1,110 @@
+.obsidian-status-chips,
+.obsidian-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+@media (max-width: 600px) {
+  .obsidian-settings [data-slot="card-header"] {
+    grid-template-columns: 1fr;
+  }
+  .obsidian-settings [data-slot="card-action"] {
+    grid-area: auto;
+    justify-self: start;
+  }
+}
+.obsidian-settings .settings-form,
+.obsidian-settings .settings-form > * {
+  min-width: 0;
+}
+.obsidian-status {
+  display: grid;
+  gap: 14px;
+  padding: 0 0 14px;
+
+}
+.obsidian-status dl {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 10px 16px;
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.6;
+}
+.obsidian-status dt {
+  color: var(--text-secondary);
+}
+.obsidian-status dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.obsidian-status code {
+  font-size: 12px;
+}
+.obsidian-yanki-details > summary {
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.6;
+}
+.obsidian-yanki-details > [data-slot="alert"] {
+  margin-block: 14px;
+}
+.obsidian-save-result {
+  display: grid;
+  gap: 12px;
+  margin-block: 18px;
+}
+.obsidian-note-path {
+  display: grid;
+  gap: 8px;
+  margin-block: 20px;
+  padding: 4px 12px;
+
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.obsidian-note-path span {
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+.obsidian-preview {
+  overflow-wrap: anywhere;
+}
+.obsidian-preview .markdown {
+  font-size: 14px;
+}
+.obsidian-preview .markdown table {
+  display: block;
+  overflow-x: auto;
+  max-width: 100%;
+}
+.obsidian-preview pre {
+  overflow-x: auto;
+}
+.obsidian-dialog .dialog-footer {
+  padding: 14px 24px max(14px, env(safe-area-inset-bottom));
+}
+.obsidian-practice-action {
+  margin-top: 20px;
+}
+@media (max-width: 600px) {
+  .obsidian-status {
+    padding: 0 0 12px;
+  }
+  .obsidian-status dl {
+    grid-template-columns: 1fr;
+    gap: 3px;
+  }
+  .obsidian-status dd + dt {
+    margin-top: 8px;
+  }
+  .obsidian-actions [data-slot="button"] {
+    flex: 1;
+    min-width: 110px;
+  }
+  .obsidian-dialog .dialog-body {
+    padding: 16px;
+  }
+}

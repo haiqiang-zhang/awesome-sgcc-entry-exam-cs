@@ -1,0 +1,365 @@
+.question-scope-summary {
+  container: scope-summary / inline-size;
+  padding: 16px 0;
+  margin-bottom: 18px;
+}
+.scope-summary-title {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+}
+.scope-summary-title strong {
+  font-size: 15px;
+}
+.scope-summary-title > span {
+  color: var(--text-secondary);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.scope-summary-metrics {
+  display: grid;
+  grid-template-columns: minmax(200px, 0.8fr) minmax(240px, 1.2fr);
+  gap: 32px;
+  align-items: center;
+  margin: 14px 0 12px;
+}
+.scope-accuracy {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.scope-accuracy > span,
+.scope-progress-heading > span {
+  font-size: 14px;
+  color: var(--text-secondary);
+}
+.scope-accuracy > strong {
+  font-size: 30px;
+  line-height: 1.15;
+  letter-spacing: -1px;
+  font-variant-numeric: tabular-nums;
+}
+.scope-accuracy small {
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+.scope-progress-heading {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: baseline;
+}
+.scope-progress-heading strong {
+  font-size: 17px;
+  font-variant-numeric: tabular-nums;
+}
+.scope-progress-track {
+  height: 3px;
+  margin: 13px 0;
+  border-radius: 10px;
+  background: var(--progress-track);
+  overflow: hidden;
+}
+.scope-progress-track > span {
+  height: 100%;
+  display: block;
+  background: var(--progress);
+  border-radius: inherit;
+}
+.scope-progress-detail {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 24px;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+.scope-progress-detail b {
+  font-weight: 600;
+  margin-left: 4px;
+}
+.scope-progress-detail b:not([data-metric-tone]) {
+  color: var(--text-primary);
+}
+.scope-score-note {
+  margin: 0;
+  padding-top: 4px;
+  font-size: 12px;
+  line-height: 1.7;
+  color: var(--text-secondary);
+}
+@container scope-summary (max-width: 560px) {
+  .scope-summary-metrics {
+    grid-template-columns: 1fr;
+    gap: 12px;
+    margin: 12px 0;
+  }
+  .scope-accuracy > strong {
+    font-size: 28px;
+  }
+  .scope-progress-detail {
+    justify-content: space-between;
+    gap: 8px;
+  }
+}
+@media (max-width: 600px) {
+  .question-scope-summary {
+    padding: 14px 0;
+    margin-bottom: 16px;
+  }
+  .scope-summary-metrics {
+    grid-template-columns: 1fr;
+    gap: 12px;
+    margin: 12px 0;
+  }
+  .scope-accuracy > strong {
+    font-size: 28px;
+  }
+  .scope-progress-detail {
+    justify-content: space-between;
+    gap: 8px;
+  }
+}
+
+.library-query {
+  container-type: inline-size;
+  margin-bottom: 22px;
+}
+.scope-select {
+  container: scope-select / inline-size;
+}
+@container scope-select (max-width: 14rem) {
+  .scope-trigger-count {
+    display: none;
+  }
+}
+.scope-menu {
+  width: min(
+    max(15rem, var(--radix-select-trigger-width)),
+    var(--radix-select-content-available-width)
+  );
+}
+.scope-menu [data-slot="select-item"] > span:last-child {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  justify-content: space-between;
+}
+.scope-option-name {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.scope-option-count {
+  flex: none;
+  color: var(--muted-foreground);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.paper-progress-trigger,
+.paper-progress-trigger [data-slot="select-value"],
+.paper-progress-menu [data-slot="select-item"] > span:last-child {
+  width: 100%;
+  min-width: 0;
+  text-align: start;
+}
+.paper-progress-trigger {
+  gap: 6px;
+}
+.paper-progress-menu {
+  width: min(
+    max(20rem, var(--radix-select-trigger-width)),
+    calc(100vw - 1rem),
+    var(--radix-select-content-available-width)
+  );
+  max-height: min(
+    26rem,
+    calc(var(--radix-select-content-available-height) - 4px)
+  );
+  overflow: hidden;
+}
+.paper-progress-menu [data-radix-select-viewport] {
+  min-width: 0;
+  height: auto;
+  overscroll-behavior: contain;
+}
+.paper-progress-choice {
+  --paper-tone: var(--progress);
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  min-width: 0;
+  text-align: start;
+}
+.paper-progress-choice[data-status="complete"] {
+  --paper-tone: var(--correct);
+}
+.paper-progress-icon {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--paper-tone) 9%, transparent);
+  color: var(--paper-tone);
+}
+.paper-progress-info,
+.paper-progress-count {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+.paper-progress-title {
+  color: var(--foreground);
+  font-weight: 550;
+  line-height: 1.4;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.paper-progress-subtitle {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 7px;
+  font-size: 12px;
+  line-height: 1.4;
+}
+.paper-progress-bank {
+  color: var(--muted-foreground);
+  overflow-wrap: anywhere;
+}
+.paper-progress-state {
+  color: var(--paper-tone);
+  white-space: nowrap;
+}
+.paper-progress-count {
+  gap: 5px;
+  justify-items: end;
+}
+.paper-progress-choice[data-compact="false"] .paper-progress-count {
+  min-width: 2.5rem;
+}
+.paper-progress-ratio {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 2px;
+  color: var(--muted-foreground);
+  font-size: 12px;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.paper-progress-ratio b {
+  color: var(--paper-tone);
+  font-size: 14px;
+  font-weight: 650;
+}
+.paper-progress-metric {
+  display: grid;
+  gap: 3px;
+  width: 100%;
+}
+.paper-progress-numbers {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+}
+.paper-metric-label {
+  font-size: 12px;
+  line-height: 1;
+  color: var(--text-secondary);
+}
+.paper-progress-choice[data-status="recited"],
+.paper-progress-metric[data-reading="true"] {
+  --paper-tone: var(--chart-6);
+}
+.paper-progress-choice[data-recitation="true"]:not([data-status="complete"])
+  .paper-progress-metric[data-reading="false"] {
+  --paper-tone: var(--progress);
+}
+.scope-progress-track[data-reading="true"] > span {
+  background: var(--chart-6);
+}
+.paper-progress-trigger:has([data-recitation="true"]) {
+  min-height: 46px;
+  padding-block: 4px;
+}
+.paper-progress-choice[data-compact="true"] .paper-progress-count {
+  gap: 2px;
+}
+.paper-progress-track {
+  width: 100%;
+  height: 3px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--paper-tone) 16%, transparent);
+}
+.paper-progress-track > i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--paper-tone);
+}
+.paper-progress-choice[data-compact="true"] {
+  gap: 5px;
+}
+.paper-progress-choice[data-compact="true"] .paper-progress-icon {
+  width: 16px;
+  height: 16px;
+  background: transparent;
+}
+.paper-progress-choice[data-compact="true"] .paper-progress-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.library-filter-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: end;
+  gap: 12px;
+}
+.library-filter-row {
+  display: contents;
+}
+.library-search {
+  grid-column: 1 / -1;
+}
+.library-filter-note {
+  margin: 12px 0 0;
+  font-size: 12px;
+  color: var(--muted-foreground);
+}
+@container (max-width: 39.999rem) {
+  .library-context > .paper-progress-field {
+    grid-column: 1 / -1;
+  }
+}
+@container (min-width: 40rem) {
+  .library-filter-grid {
+    grid-template-columns: minmax(0, 1.15fr) repeat(2, minmax(0, 1fr)) minmax(
+        0,
+        1.4fr
+      );
+    row-gap: 16px;
+  }
+  .library-filter-grid:has(.library-context > :nth-child(5)) {
+    grid-template-columns:
+      minmax(0, 1.2fr) minmax(0, 1fr) minmax(10rem, 1fr) minmax(0, 0.8fr)
+      minmax(0, 1.3fr);
+  }
+  .library-filter-row {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+    align-items: end;
+  }
+  .library-context > :nth-child(3):last-child {
+    grid-column: 3 / -1;
+  }
+  .library-search {
+    grid-column: 4 / -1;
+  }
+}

@@ -1,0 +1,80 @@
+/* The installed touch app owns one content scroller. Browser tabs keep the
+   document scroller, and iOS keeps ownership of its system gestures/indicator. */
+:root {
+  --app-safe-area-bottom: env(safe-area-inset-bottom, 0px);
+}
+html.pwa-viewport,
+html.pwa-viewport body {
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+  background: #ffffff;
+  color-scheme: light;
+}
+html.pwa-viewport #root {
+  position: fixed;
+  top: var(--app-viewport-top, 0px);
+  left: 0;
+  right: 0;
+  height: var(--app-viewport-height, 100dvh);
+  overflow: hidden;
+}
+html.pwa-viewport [data-slot="sidebar-wrapper"],
+html.pwa-viewport .app-shell {
+  height: 100%;
+  min-height: 0;
+}
+html.pwa-viewport .main-shell {
+  height: 100%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+html.pwa-viewport .app-header {
+  position: relative;
+  flex: 0 0 auto;
+}
+/* Prevent iOS focus auto-zoom while leaving deliberate pinch zoom available. */
+html.pwa-viewport input,
+html.pwa-viewport textarea {
+  font-size: max(16px, 1em);
+}
+html.pwa-viewport .main-content {
+  flex: 1 1 0;
+  min-height: 0;
+  width: 100%;
+  overflow-y: auto;
+  overscroll-behavior: none;
+  scroll-padding-top: 12px;
+  scroll-padding-bottom: calc(75px + var(--app-safe-area-bottom));
+  padding-bottom: calc(75px + var(--app-safe-area-bottom));
+  -webkit-overflow-scrolling: touch;
+}
+html.pwa-viewport .is-practicing .main-content {
+  padding-bottom: calc(145px + var(--app-safe-area-bottom));
+  scroll-padding-bottom: calc(145px + var(--app-safe-area-bottom));
+}
+html.pwa-viewport .mobile-bottom-nav,
+html.pwa-viewport .app-shell.is-practicing .practice-dock {
+  bottom: var(--app-viewport-bottom, 0px);
+  background: #ffffff;
+}
+html.pwa-viewport .mobile-bottom-nav {
+  padding-bottom: max(9px, var(--app-safe-area-bottom));
+}
+html.pwa-viewport .app-shell.is-practicing .practice-dock {
+  padding-bottom: max(12px, var(--app-safe-area-bottom));
+}
+html.pwa-viewport [data-slot="dialog-content"] {
+  top: calc(
+    var(--app-viewport-top, 0px) + var(--app-viewport-height, 100dvh) / 2
+  );
+  max-height: calc(var(--app-viewport-height, 100dvh) - 2rem);
+  overscroll-behavior: contain;
+}
+html.pwa-viewport [data-slot="sheet-overlay"],
+html.pwa-viewport [data-slot="dialog-overlay"] {
+  top: var(--app-viewport-top, 0px);
+  bottom: auto;
+  height: var(--app-viewport-height, 100dvh);
+}

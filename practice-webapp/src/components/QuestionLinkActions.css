@@ -1,0 +1,28 @@
+.question-link-actions,
+.question-id-and-links {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  min-width: 0;
+}
+.question-link-manual {
+  width: 100%;
+  padding: 8px;
+  font: inherit;
+  overflow-wrap: anywhere;
+}
+.question-link-actions {
+  gap: 2px;
+}
+.question-link-actions [data-slot="button"] {
+  min-height: 32px;
+  padding-inline: 8px;
+  color: var(--muted-foreground);
+  font-size: 12px;
+  font-weight: 500;
+}
+.question-link-actions [data-slot="button"] svg,
+.question-link-actions [data-slot="button"]:is(:hover, :focus-visible) {
+  color: var(--foreground);
+}

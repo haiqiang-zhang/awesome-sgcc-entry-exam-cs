@@ -1,0 +1,205 @@
+.app-shell {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  --practice-sidebar-offset: var(--sidebar-width);
+}
+.app-shell[data-sidebar-collapsed="true"] {
+  --practice-sidebar-offset: var(--sidebar-width-icon);
+}
+.app-shell .main-shell {
+  min-width: 0;
+}
+.sidebar-recommendation {
+  flex: none;
+  margin-top: auto;
+  padding: 8px 12px 4px;
+}
+[data-collapsible="icon"] .sidebar-recommendation {
+  padding-inline: 0;
+}
+.sidebar-brand-row {
+  flex-direction: row;
+  align-items: center;
+  flex: none;
+  min-height: var(--app-header-height, 60px);
+  padding-block: 4px;
+}
+.sidebar-brand-row > [data-slot="sidebar-menu"] {
+  min-width: 0;
+  flex: 1;
+}
+.sidebar-brand-trigger {
+  width: 32px;
+  height: 32px;
+  flex: none;
+  border-radius: var(--radius-md);
+  color: var(--foreground);
+}
+.brand-name {
+  display: grid;
+  gap: 1px;
+  line-height: 1.2;
+}
+.brand-name strong {
+  font-size: 15px;
+  font-weight: 650;
+  letter-spacing: -0.025em;
+}
+.brand-name small {
+  color: var(--muted-foreground);
+  font-size: 11px;
+  font-weight: 450;
+}
+.sidebar-calendar {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 6px 8px;
+  color: var(--muted-foreground);
+}
+.sidebar-calendar > svg {
+  color: var(--foreground);
+}
+.study-date {
+  display: grid;
+  gap: 1px;
+  font-size: 11px;
+  line-height: 1.45;
+}
+.exam-countdown strong {
+  color: inherit;
+  font-variant-numeric: tabular-nums;
+}
+[data-collapsible="icon"]
+  :is([data-slot="sidebar-menu-item"], .sidebar-calendar) {
+  display: flex;
+  justify-content: center;
+}
+[data-collapsible="icon"] .brand-name,
+[data-collapsible="icon"]
+  [data-slot="sidebar-menu-button"]
+  > span:not(.sr-only) {
+  display: none;
+}
+[data-collapsible="icon"] .nav-brand img {
+  width: 27px;
+  height: 27px;
+}
+[data-collapsible="icon"] .nav-brand {
+  justify-content: center;
+}
+[data-collapsible="icon"] .sidebar-brand-row {
+  flex-direction: column;
+  gap: 2px;
+  padding-block: 10px 2px;
+}
+[data-collapsible="icon"] [data-slot="sidebar-content"] {
+  overflow-y: auto;
+}
+@media (max-width: 767px) {
+  .app-shell,
+  .app-shell[data-sidebar-collapsed="true"] {
+    --practice-sidebar-offset: 0px;
+  }
+
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-slot="sidebar-gap"],
+  [data-slot="sidebar-container"],
+  [data-slot="sidebar-group-label"] {
+    transition: none;
+  }
+}
+
+.mobile-more-sheet {
+  bottom: var(--app-viewport-bottom, 0px);
+  max-height: calc(var(--app-viewport-height, 100dvh) - max(12px, env(safe-area-inset-top)));
+  gap: 0;
+  border-radius: 18px 18px 0 0;
+  overflow: hidden;
+  padding-inline: max(16px, env(safe-area-inset-left)) max(16px, env(safe-area-inset-right));
+  padding-bottom: max(12px, var(--app-safe-area-bottom));
+}
+.mobile-more-sheet[data-state] {
+  animation-duration: 220ms;
+}
+.mobile-more-heading {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+  padding: 15px 0 13px 8px;
+}
+.mobile-more-close,
+.dock-more {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--foreground);
+}
+.mobile-more-close {
+  margin-left: auto;
+}
+.mobile-more-body {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 2px 2px;
+  scrollbar-width: thin;
+}
+.mobile-more-body nav button {
+  width: 100%;
+  min-height: 48px;
+  display: grid;
+  grid-template-columns: 20px 1fr auto;
+  align-items: center;
+  gap: 13px;
+  padding: 0 12px;
+  border: 0;
+  background: transparent;
+  color: var(--foreground);
+  text-align: start;
+  font-size: 15px;
+  font-weight: 500;
+  border-radius: var(--radius-md);
+}
+.mobile-more-body nav button > svg:last-child {
+  color: var(--muted-foreground);
+}
+.mobile-more-body nav button[aria-current="page"],
+.mobile-more-body nav button:active,
+.mobile-more-close:active,
+.dock-more:active {
+  background: var(--muted);
+}
+.mobile-more-recommendation {
+  margin-top: 12px;
+}
+.mobile-more-date,
+.mobile-more-date .study-date {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted-foreground);
+}
+.mobile-more-date {
+  margin: 14px 10px 4px;
+}
+.mobile-more-date .study-date {
+  flex: 1;
+  justify-content: space-between;
+  font-size: 12px;
+}
+.dock-menu-slot {
+  display: inline-flex;
+}
+@media (prefers-reduced-motion: reduce) {
+  .mobile-more-sheet[data-state] {
+    animation-duration: 0s;
+  }
+}
