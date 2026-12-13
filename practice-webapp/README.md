@@ -1,6 +1,6 @@
 # SGCC 刷题 WebApp
 
-这是一款面向国家电网计算机类招聘考试的网页刷题工具，收录了 7 门专业科目的练习题和 2027 年考纲模拟考试套卷，共 20,748 道题。
+这是一款为国家电网计算机类招聘考试准备的网页刷题工具（支持PWA），收录了 [11 个科目](https://github.com/haiqiang-zhang/awesome-sgcc-entry-exam-cs/tree/main/practice-webapp#%E9%A2%98%E5%BA%93%E8%8C%83%E5%9B%B4)的 20,748 道题。
 
 <p align="center">
   <a href="docs/screenshots/review.png"><img src="docs/screenshots/review.png" width="76%" alt="桌面端学习总览，查看进度和正确率，继续上次练习"></a>
