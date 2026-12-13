@@ -1,4 +1,4 @@
-import { cp, mkdir, readFile, writeFile } from "node:fs/promises";
+import { cp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { build } from "esbuild";
 
@@ -6,14 +6,13 @@ const desktop = import.meta.dirname;
 const root = join(desktop, "..");
 const staging = join(desktop, "app-build");
 const site = join(staging, "site");
-const { version } = JSON.parse(
+const { version: packageVersion } = JSON.parse(
   await readFile(join(root, "package.json"), "utf8"),
 );
+const version = process.env.SGCC_VERSION || packageVersion;
+await rm(staging, { recursive: true, force: true });
 await mkdir(site, { recursive: true });
-const { rm } = await import("node:fs/promises");
 for (const dir of ["content", "dist"]) {
-  // Replace generated staging directories, not the user's bank or database.
-  await rm(join(site, dir), { recursive: true, force: true });
   await cp(join(root, dir), join(site, dir), { recursive: true });
 }
 for (const file of ["main.mjs", "local-server.mjs"])

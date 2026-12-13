@@ -31,3 +31,24 @@ test("only allow the desktop session on the loopback listener", async () => {
     await local.close();
   }
 });
+
+test("Android requires a complete session cookie and strips it from the request", async () => {
+  const local = await startLocalServer((req, res) => {
+    assert.equal(req.headers.cookie, undefined);
+    res.end("ok");
+  }, 0, { cookie: true });
+  try {
+    const value = local.requestHeaders[sessionHeader];
+    const call = async (cookie) => {
+      const response = await fetch(local.origin, { headers: { cookie } });
+      await response.text();
+      return response.status;
+    };
+    assert.equal(await call(""), 403);
+    assert.equal(await call("other_sgcc_session=" + value), 403);
+    assert.equal(await call("sgcc_session=" + value + "a"), 403);
+    assert.equal(await call("other=1; sgcc_session=" + value), 200);
+  } finally {
+    await local.close();
+  }
+});

@@ -7,12 +7,14 @@ import { PwaProvider } from "./pwa/PwaProvider";
 import "./styles.css";
 import "./pwa/viewport.css";
 
+const Provider = import.meta.env.MODE === "native" ? React.Fragment : PwaProvider;
+
 createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
     <TooltipProvider>
-      <PwaProvider>
+      <Provider>
         <App />
-      </PwaProvider>
+      </Provider>
     </TooltipProvider>
   </React.StrictMode>,
 );

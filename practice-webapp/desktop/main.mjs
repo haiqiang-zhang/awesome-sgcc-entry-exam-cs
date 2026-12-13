@@ -229,7 +229,7 @@ if (!app.requestSingleInstanceLock()) {
     mainWindow?.focus();
   });
   app.on("activate", () => {
-    if (local && phase === "running") void makeWindow().catch(fail);
+    if (!smoke && local && phase === "running") void makeWindow().catch(fail);
   });
   app.on("window-all-closed", () => {
     if (process.platform !== "darwin") app.quit();

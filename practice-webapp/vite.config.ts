@@ -4,12 +4,15 @@ import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { VitePWA } from "vite-plugin-pwa";
 import { LAUNCH_BACKGROUND } from "./shared/pwa-brand.ts";
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
+  // In the native apps the API and questions live on this device.
+  define: mode === "native" ? { "navigator.onLine": "true" } : {},
   resolve: { alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) } },
   plugins: [
     tailwindcss(),
     react(),
     VitePWA({
+      disable: mode === "native",
       registerType: "prompt",
       includeAssets: ["grid-logo.svg", "launch.css", "icons/grid-*.png"],
       manifest: {
@@ -91,4 +94,4 @@ export default defineConfig({
     },
   },
   build: { outDir: "dist" },
-});
+}));

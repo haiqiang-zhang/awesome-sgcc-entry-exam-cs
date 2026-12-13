@@ -29,3 +29,7 @@ tmp/
 !/content/questions/**/assets/*.webp
 /desktop/app-build/
 /desktop/release/
+/android/build/
+*.keystore
+*.p12
+*.jks

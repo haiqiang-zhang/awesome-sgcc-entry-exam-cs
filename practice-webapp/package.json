@@ -7,6 +7,7 @@
     "start": "node scripts/start.mjs",
     "dev": "npm run pwa:assets && concurrently -k -n api,web \"tsx watch server/index.ts\" \"vite --host 127.0.0.1\"",
     "build": "tsc --noEmit && npm run bundle",
+    "build:native": "tsc --noEmit && npm run pwa:assets && vite build --mode native && node desktop/build.mjs",
     "bundle": "npm run pwa:assets && vite build && node scripts/build-server.mjs",
     "test": "tsx --test --test-concurrency=1 tests/*.test.ts",
     "content:sync": "tsx scripts/sync-content.ts",

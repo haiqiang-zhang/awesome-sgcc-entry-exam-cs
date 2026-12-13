@@ -1,0 +1,183 @@
+name: Release practice app
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+    working-directory: practice-webapp
+
+jobs:
+  version:
+    if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-24.04
+    outputs:
+      number: ${{ steps.check.outputs.number }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          sparse-checkout: practice-webapp/package.json
+          sparse-checkout-cone-mode: false
+      - id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(node -p 'require("./package.json").version')
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then version=${GITHUB_REF_NAME#v}; fi
+          [[ "$version" =~ ^(0|[1-9][0-9]{0,2})(\.(0|[1-9][0-9]{0,2})){2}$ ]] || {
+            echo "::error::Expected a version such as 1.0.0"; exit 1;
+          }
+          if gh release view "v$version" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "v$version already exists"
+            exit 0
+          fi
+          echo "number=$version" >> "$GITHUB_OUTPUT"
+
+  desktop:
+    needs: version
+    if: needs.version.outputs.number != ''
+    name: Electron / ${{ matrix.name }}
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: macOS-Intel, os: macos-15-intel, flags: '--mac dmg --x64', ext: dmg }
+          - { name: macOS-Apple-Silicon, os: macos-15, flags: '--mac dmg --arm64', ext: dmg }
+          - { name: Windows-x64, os: windows-2025, flags: '--win nsis --x64', ext: exe }
+    runs-on: ${{ matrix.os }}
+    env:
+      SGCC_VERSION: ${{ needs.version.outputs.number }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 24
+      - run: npm ci --no-audit --no-fund
+      - run: npm --prefix desktop ci --no-audit --no-fund
+      - run: npm --prefix desktop test
+      - run: npm run build:native
+      - name: Create installer
+        working-directory: practice-webapp/desktop
+        run: npx --no-install electron-builder ${{ matrix.flags }} --publish never
+      - name: Open packaged app twice and verify saved data
+        working-directory: practice-webapp/desktop
+        run: |
+          if [[ "$RUNNER_OS" == macOS ]]; then
+            codesign --verify --deep --strict release/mac*/*.app
+            node smoke.mjs release/mac*/*.app/Contents/MacOS/"SGCC Practice Desktop"
+          else
+            node smoke.mjs "release/win-unpacked/SGCC Practice Desktop.exe"
+          fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: installer-${{ matrix.name }}
+          path: practice-webapp/desktop/release/SGCC-*.${{ matrix.ext }}
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 2
+
+  android:
+    needs: version
+    if: needs.version.outputs.number != ''
+    name: Android / WebView
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    env:
+      SGCC_VERSION: ${{ needs.version.outputs.number }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 24
+      - run: npm ci --no-audit --no-fund
+      - run: npm test
+      - run: npm run build:native
+      - name: Bundle WebView, Node.js, SQLite and offline questions
+        run: bash android/build.sh
+      - name: Sign and verify APK
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: bash android/sign.sh
+      - name: Enable emulator acceleration
+        run: sudo chmod a+rw /dev/kvm
+      - name: Launch offline twice on Android 15
+        uses: reactivecircus/android-emulator-runner@4c44018e59b437e86cdfc41da381398f93ed8808 # v2
+        with:
+          api-level: 35
+          arch: x86_64
+          target: google_apis
+          ram-size: 3072M
+          disable-animations: true
+          script: bash practice-webapp/android/smoke.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: installer-Android
+          path: practice-webapp/android/build/SGCC-*.apk
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 2
+
+  publish:
+    needs: [version, desktop, android]
+    permissions:
+      contents: write
+    runs-on: ubuntu-24.04
+    concurrency: release-v${{ needs.version.outputs.number }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          pattern: installer-*
+          path: installers
+          merge-multiple: true
+      - name: Verify files and publish GitHub Release
+        working-directory: installers
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.version.outputs.number }}
+        run: |
+          tag="v$VERSION"
+          prefix="SGCC-Practice-$VERSION"
+          test -s "$prefix-macOS-x64.dmg"
+          test -s "$prefix-macOS-arm64.dmg"
+          test -s "$prefix-Windows-x64.exe"
+          test -s "$prefix-Android.apk" || test -s "$prefix-Android-test.apk"
+          files=(SGCC-*.dmg SGCC-*.exe SGCC-*.apk)
+          [[ ${#files[@]} == 4 ]]
+          sha256sum "${files[@]}" > SHA256SUMS.txt
+          cat > notes.md <<'NOTES'
+          安装包内置题库，可离线刷题。请按设备选择文件。
+
+          | 设备 | 下载文件后缀 |
+          | --- | --- |
+          | Mac，Intel 处理器 | macOS-x64.dmg |
+          | Mac，Apple 芯片（M 系列） | macOS-arm64.dmg |
+          | Windows 64 位 | Windows-x64.exe |
+          | Android 8.0 及以上，ARM64 或 x86_64 | .apk |
+
+          macOS 版使用本地签名，未经 Apple 公证。Windows 版没有发布者证书。系统可能显示安全提示。
+          NOTES
+          if [[ -f "$prefix-Android-test.apk" ]]; then
+            echo >> notes.md
+            echo '**Android 测试包使用临时签名，后续版本无法直接覆盖安装。卸载会清除本机学习记录。**' >> notes.md
+          fi
+          repo="$GITHUB_REPOSITORY"
+          if gh release view "$tag" -R "$repo" >/dev/null 2>&1; then exit 0; fi
+          if [[ "$GITHUB_REF_TYPE" != tag ]]; then
+            remote=$(git ls-remote "https://github.com/$repo.git" "refs/tags/$tag")
+            [[ -z "$remote" ]] || { echo "::error::Tag already exists, rerun its workflow instead"; exit 1; }
+          fi
+          gh release create "$tag" -R "$repo" --target "$GITHUB_SHA" --title "SGCC 刷题 $tag" \
+            --notes-file notes.md "${files[@]}" SHA256SUMS.txt

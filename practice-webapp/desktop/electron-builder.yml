@@ -1,6 +1,5 @@
 appId: io.github.haiqiangzhang.sgccpractice
 productName: SGCC Practice Desktop
-artifactName: SGCC-Practice-${version}-${arch}-Setup.${ext}
 directories:
   app: app-build
   output: release
@@ -14,7 +13,15 @@ extraResources:
     to: site
   - from: app-build/icon.png
     to: icon.png
+mac:
+  target: dmg
+  category: public.app-category.education
+  icon: app-build/icon.png
+  identity: "-"
+  hardenedRuntime: false
+  artifactName: SGCC-Practice-${version}-macOS-${arch}.${ext}
 win:
+  artifactName: SGCC-Practice-${version}-Windows-${arch}.${ext}
   target: nsis
   icon: app-build/icon.png
 nsis:
