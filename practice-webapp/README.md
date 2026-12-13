@@ -1,14 +1,8 @@
-<h1 align="center">SGCC 刷题 WebApp</h1>
+# SGCC 刷题 WebApp
 
-<p align="center">面向国家电网计算机类招聘考试的个人刷题工具，支持分章练习、错题复习和限时模考。</p>
+这是一款为国家电网计算机类招聘考试准备的网页刷题工具，收录了 [11 个科目](#题库范围)的 20,748 道题。
 
-<p align="center">
-  <strong>11</strong> 个科目 · <strong>20,748</strong> 道题 · <strong>27</strong> 套模拟卷
-</p>
-
-<p align="center">
-  <a href="#如何安装">如何安装</a> · <a href="#题库范围">题库范围</a> · <a href="#数据管理">数据管理</a>
-</p>
+平时可以挑一章练习，做错的题会自动收进错题本。临考前，可以从 27 套模拟卷中选一套限时作答，交卷后查看各科得分。
 
 <p align="center">
   <a href="docs/screenshots/review.png"><img src="docs/screenshots/review.png" width="76%" alt="桌面端学习总览，查看进度和正确率，继续上次练习"></a>
