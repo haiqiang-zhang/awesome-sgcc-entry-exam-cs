@@ -9,6 +9,7 @@ import {
   type ReactNode,
 } from "react";
 import { createPortal } from "react-dom";
+import { canReadOffline } from "../site-session";
 import { Button } from "@/components/ui/button";
 import { CircleAlert, Download, RefreshCw, Smartphone } from "lucide-react";
 import { useRegisterSW } from "virtual:pwa-register/react";
@@ -312,7 +313,11 @@ export function PwaInstall() {
           </p>
         ) : null}
         {!window.isSecureContext && <p>安装需 HTTPS；本机可用 localhost。</p>}
-        <small>缓存题目可离线查看；保存记录需联网。</small>
+        <small>
+          {canReadOffline()
+            ? "可离线查看缓存的题目，保存记录需要联网。"
+            : "查看题目和保存记录需要联网登录。"}
+        </small>
         <div>
           <Button
             variant="ghost"

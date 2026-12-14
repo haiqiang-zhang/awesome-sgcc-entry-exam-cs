@@ -1,3 +1,4 @@
+import { checkSiteResponse } from "./site-session";
 import { invalidateReads, type ReadDomain } from "./read-cache";
 
 export function mutationDomain(path: string): ReadDomain | undefined {
@@ -10,7 +11,7 @@ export function mutationDomain(path: string): ReadDomain | undefined {
     )
   )
     return "learning";
-  if (path.startsWith("/simulations")) return undefined;
+  if (path.startsWith("/simulations") || path.startsWith("/auth/")) return undefined;
   if (path.startsWith("/practice/rounds")) return "rounds";
   // Mock records now contribute mistake sources to the shared question state.
   if (path.startsWith("/mock-exams")) return "learning";
@@ -82,6 +83,7 @@ export async function request<T>(
         credentials: "same-origin",
         signal: controller.signal,
       });
+      checkSiteResponse(response);
       if (!response.ok) {
         const body = await response.json().catch(() => ({}));
         throw new ApiError(

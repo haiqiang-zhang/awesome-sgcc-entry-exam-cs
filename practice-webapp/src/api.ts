@@ -396,7 +396,16 @@ export const api = {
       body: JSON.stringify(data),
     }),
   health: (signal?: AbortSignal) =>
-    request<{ status: string; codexAvailable: boolean; assistantMode: AssistantStatus['mode']; local: boolean }>("/health", { signal }),
+    request<{
+      status: string;
+      codexAvailable: boolean;
+      assistantMode: AssistantStatus["mode"];
+      local: boolean;
+      assistantAllowed: boolean;
+      siteLogin: "password" | "proxy" | null;
+    }>("/health", { signal }),
+  logoutSite: () =>
+    request<{ ok: true }>("/auth/logout", { method: "POST", body: "{}" }),
   obsidianStatus: (signal?: AbortSignal) =>
     request<ObsidianStatus>("/obsidian/status", { signal, cache: "no-store" }),
   obsidianSync: () =>

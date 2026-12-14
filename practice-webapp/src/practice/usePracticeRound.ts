@@ -1,3 +1,4 @@
+import { canReadOffline } from "../site-session";
 import { useEffect, useRef, useState } from "react";
 import type {
   PracticeActivity,
@@ -20,6 +21,7 @@ import { normalizePracticeStart, practiceEntry } from "./entry";
 const createdRound = new CreatedRoundHandoff();
 let snapshots: ReturnType<typeof createRoundSnapshotCache> | undefined;
 function snapshotCache() {
+  if (!canReadOffline()) return undefined;
   try {
     if (!snapshots && "caches" in globalThis)
       snapshots = createRoundSnapshotCache(

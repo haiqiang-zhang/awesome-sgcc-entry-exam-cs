@@ -142,7 +142,7 @@ test("the model picker refreshes the signed-in catalog and persists only valid p
   });
 });
 
-test("catalog access requires local ChatGPT mode and hides provider errors", async (t) => {
+test("catalog access rejects unauthenticated remote requests and hides provider errors", async (t) => {
   const { open, provider, request } = setup(t);
   await open("alice", async (url, account) => {
     const save = post({ account: "alice", ...choice });

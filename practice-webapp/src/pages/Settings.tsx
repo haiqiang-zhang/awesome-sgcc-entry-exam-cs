@@ -11,12 +11,14 @@ import {
   Download,
   ExternalLink,
   FileJson,
+  LogOut,
   RefreshCw,
   Save,
   ShieldCheck,
 } from "lucide-react";
 import type { Catalog } from "../../shared/types";
 import { api, navigate, useResource } from "../api";
+import { goToSiteLogin } from "../site-session";
 import { ErrorState, Loading, Panel } from "../components/Common";
 
 import { PwaInstall, PwaUpdateNotice } from "../pwa/PwaProvider";
@@ -32,6 +34,7 @@ export function Settings({
   return (
     <div className="settings-workspace">
       <ExamSettings />
+      {import.meta.env.MODE !== "native" && <SiteLoginSettings />}
       <Panel title="AI 学习助手">
         <AssistantSetup />
       </Panel>
@@ -121,6 +124,40 @@ export function Settings({
         </aside>
       </div>
     </div>
+  );
+}
+
+function SiteLoginSettings() {
+  const { data } = useResource(api.health);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  if (!data?.siteLogin) return null;
+
+  async function logout() {
+    setBusy(true);
+    setError("");
+    try {
+      await api.logoutSite();
+      goToSiteLogin();
+    } catch (reason) {
+      setError((reason as Error).message);
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Panel title="网站登录">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-sm text-muted-foreground">
+          退出当前浏览器后，服务器上的学习记录和 AI 连接都会保留。
+        </p>
+        <Button variant="outline" disabled={busy} onClick={logout}>
+          <LogOut size={16} />
+          {busy ? "正在退出…" : "退出网站登录"}
+        </Button>
+      </div>
+      {error && <Alert severity="error">{error}</Alert>}
+    </Panel>
   );
 }
 

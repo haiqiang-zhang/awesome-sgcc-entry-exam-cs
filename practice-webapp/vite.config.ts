@@ -14,6 +14,8 @@ export default defineConfig(({ mode }) => ({
     VitePWA({
       disable: mode === "native",
       registerType: "prompt",
+      // The protected manifest needs the same site session as the page.
+      useCredentials: true,
       includeAssets: ["grid-logo.svg", "chatgpt-logo-white.svg", "launch.css", "icons/grid-*.png"],
       manifest: {
         id: "/",
@@ -56,18 +58,22 @@ export default defineConfig(({ mode }) => ({
       workbox: {
         globPatterns: ["**/*.{js,css,html,woff,woff2,ttf,png,svg}"],
         cleanupOutdatedCaches: true,
-        navigateFallbackDenylist: [/^\/api\//, /^\/content\//],
+        navigateFallbackDenylist: [/^\/api\//, /^\/auth\//, /^\/content\//],
         runtimeCaching: [
           {
-            // Only read APIs. Never queue or cache writes, backups or Codex requests.
+            // Only an anonymous local server opts into offline reading.
+            // Authenticated sites cache the application shell, never user data.
             urlPattern:
               /\/api\/(?:settings\/study-plan|catalog|collections|wrong-questions\/overview|questions(?:\/(?!count(?:[/?]|$))[^/?]+(?:\/revisions\/[^/?]+)?)?|practice\/(?:queue|rounds(?:\/[^/?]+)?))(?:\?.*)?$/,
             handler: "NetworkFirst",
             method: "GET",
             options: {
-              cacheName: "sgcc-reading-global-canonical-v2",
+              cacheName: "sgcc-reading-local-v3",
               networkTimeoutSeconds: 8,
-              cacheableResponse: { statuses: [200] },
+              cacheableResponse: {
+                statuses: [200],
+                headers: { "X-SGCC-Offline": "1" },
+              },
               expiration: { maxEntries: 180, maxAgeSeconds: 7 * 24 * 60 * 60 },
             },
           },
@@ -77,8 +83,11 @@ export default defineConfig(({ mode }) => ({
             handler: "NetworkFirst",
             method: "GET",
             options: {
-              cacheName: "sgcc-figures-v1",
-              cacheableResponse: { statuses: [200] },
+              cacheName: "sgcc-figures-local-v2",
+              cacheableResponse: {
+                statuses: [200],
+                headers: { "X-SGCC-Offline": "1" },
+              },
               expiration: { maxEntries: 35, maxAgeSeconds: 7 * 24 * 60 * 60 },
             },
           },

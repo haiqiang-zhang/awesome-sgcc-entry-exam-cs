@@ -47,7 +47,7 @@ export function CodexDialog({
     import.meta.env.MODE !== "native" && health.data?.assistantMode === "cli";
   const assistant = cli ? "Codex CLI" : "ChatGPT";
   useEffect(() => {
-    if (!cli || !health.data?.local) return;
+    if (!cli || !health.data?.assistantAllowed) return;
     let active = true;
     api
       .handoff(questionId, kind)
@@ -60,7 +60,7 @@ export function CodexDialog({
     return () => {
       active = false;
     };
-  }, [questionId, kind, cli, health.data?.local]);
+  }, [questionId, kind, cli, health.data?.assistantAllowed]);
   useEffect(() => {
     if (!job || job.status !== "running") return;
     let active = true;
@@ -155,7 +155,7 @@ export function CodexDialog({
               value={message}
               onChange={(e) => setMessage(e.target.value)}
             />
-            {!cli && health.data?.local && health.data.codexAvailable && (
+            {!cli && health.data?.assistantAllowed && health.data.codexAvailable && (
               <div className="mt-3">
                 <Button
                   type="button"
@@ -225,7 +225,7 @@ export function CodexDialog({
             )}
           </>
         )}
-        {cli && health.data?.local && (
+        {cli && health.data?.assistantAllowed && (
           <details className="handoff-details" open={kind === "yanki"}>
             <summary>
               <Terminal size={16} />
@@ -261,7 +261,7 @@ export function CodexDialog({
         <Button variant="ghost" disabled={modelSaving} onClick={close}>
           关闭
         </Button>
-        {cli && health.data?.local && (
+        {cli && health.data?.assistantAllowed && (
           <Button variant="default" onClick={copy} disabled={!handoff}>
             {copied ? <Check size={16} /> : <Copy size={16} />}
 

@@ -3,6 +3,7 @@ dist/
 dist-server/
 data/
 **/private/chatgpt.json*
+**/private/site-password.json*
 backups/
 tmp/
 .env*

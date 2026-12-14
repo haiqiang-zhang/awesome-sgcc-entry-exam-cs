@@ -133,8 +133,8 @@ export function AssistantSetup({
         正在检查连接…
       </p>
     );
-  if (!status.local)
-    return <p>请通过本机或 SSH 端口转发设置学习助手。跳过登录也能正常练习。</p>;
+  if (!status.assistantAllowed)
+    return <p>请先登录刷题网站，再使用学习助手。</p>;
 
   return (
     <div className="flex min-w-0 flex-col items-start gap-4 text-sm leading-relaxed">
@@ -197,6 +197,22 @@ export function AssistantSetup({
               </>
             )}
           </p>
+          {!native && !status.local && (!connected || id !== status.active) && (
+            <details className="w-full text-muted-foreground">
+              <summary className="cursor-pointer text-foreground">
+                连接服务器上的 ChatGPT Plan 前，先设置授权回调
+              </summary>
+              <p className="mt-2">
+                在打开浏览器的电脑上运行以下命令，替换用户名和服务器地址，再点击下方登录按钮。
+              </p>
+              <code className="my-2 block break-all rounded-md bg-muted p-2">
+                ssh -N -L 1455:127.0.0.1:1455 用户名@服务器地址
+              </code>
+              <p>
+                授权完成后即可关闭终端。之后用手机或电脑登录网站，均可直接使用已连接的账号。
+              </p>
+            </details>
+          )}
           {status.authorizing ? (
             <div className="flex flex-wrap items-center gap-2">
               <LoaderCircle className="animate-spin" size={16} />
@@ -270,7 +286,7 @@ export function AssistantSetup({
                   disabled={busy}
                   onClick={() => void act({ action: "logout" })}
                 >
-                  退出登录
+                  退出 ChatGPT 登录
                 </Button>
               )}
             </div>

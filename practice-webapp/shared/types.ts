@@ -323,6 +323,7 @@ export interface AssistantStatus {
   mode: AssistantMode;
   native: boolean;
   local: boolean;
+  assistantAllowed: boolean;
   cliAvailable: boolean;
   cliInstalled: boolean;
   connected: boolean;

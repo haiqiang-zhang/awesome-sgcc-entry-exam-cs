@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, resolve } from "node:path";
 import { createApp } from "./app.ts";
@@ -5,6 +6,9 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const dataDir = resolve(process.env.STUDY_DATA_DIR ?? `${root}/data`);
 const service = createApp({
   root,
+  proxyKey: process.env.STUDY_PROXY_KEY_FILE === undefined
+    ? undefined
+    : readFileSync(process.env.STUDY_PROXY_KEY_FILE, "utf8").trim(),
   dataDir,
   contentDir: process.env.STUDY_CONTENT_DIR,
   editableContentDir: process.env.STUDY_EDITABLE_CONTENT_DIR,

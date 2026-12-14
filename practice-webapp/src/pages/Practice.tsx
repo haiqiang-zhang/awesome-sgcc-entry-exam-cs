@@ -1417,7 +1417,7 @@ export function Practice({
               >
                 <Sparkles size={16} />{cli ? "问 Codex" : "问 ChatGPT"}
               </Button>
-              {cli && assistant.data?.local && <Button
+              {cli && assistant.data?.assistantAllowed && <Button
                 variant="outline"
                 onClick={() => setCodex("yanki")}
                 className="w-full mt-2"

@@ -1,3 +1,4 @@
+import { canReadOffline } from "./site-session";
 import {
   MobileMenuSlot,
   MobileNavigation,
@@ -342,7 +343,9 @@ function AppShell({
             </div>
             {offline && (
               <div className="offline-banner" role="status">
-                已离线 · 可浏览已缓存的题目，提交、收藏和同步需连接电脑服务。
+                {canReadOffline()
+                  ? "已离线，可浏览已缓存的题目。提交、收藏和同步需要联网。"
+                  : "已离线，请恢复网络连接后继续学习。"}
               </div>
             )}
           </header>

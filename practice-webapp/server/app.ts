@@ -40,16 +40,9 @@ import type {
   RecommendationResult,
 } from "../shared/recommendations.ts";
 
-const loopbackAddress = (ip: string | undefined): boolean =>
-  ip === "127.0.0.1" || ip === "::1" || ip === "::ffff:127.0.0.1";
-export function isLoopback(req: Request): boolean {
-  if (!loopbackAddress(req.socket.remoteAddress) ||
-    !["127.0.0.1", "localhost", "[::1]"].includes(req.hostname)) return false;
-  const forwarded = req.get("x-forwarded-for");
-  return (
-    !forwarded || forwarded.split(",").every((ip) => loopbackAddress(ip.trim()))
-  );
-}
+import { isLoopback, mountSiteAccess } from "./site-access.ts";
+export { isLoopback };
+
 const localOnly = (req: Request): void => {
   if (!isLoopback(req))
     throw new HttpError(
@@ -113,10 +106,19 @@ export interface AppOptions {
   nativePlatform?: "android" | "desktop";
   codexExecutable?: string;
   obsidianSocketPath?: string;
+  proxyKey?: string;
 }
 export function createApp(options: AppOptions = {}) {
   const root = resolve(options.root ?? process.cwd());
   const dataDir = resolve(options.dataDir ?? join(root, "data"));
+  const native = Boolean(options.nativePlatform);
+  const app = express();
+  app.disable("x-powered-by");
+  // iOS fetches its home-screen icon outside the signed-in browser session.
+  app.get("/icons/grid-apple-touch-icon-v2.png", (_req, res) =>
+    res.sendFile(join(root, "dist/icons/grid-apple-touch-icon-v2.png")),
+  );
+  const siteLogin = mountSiteAccess(app, dataDir, native, options.proxyKey);
   const contentDir = resolve(options.contentDir ?? join(root, "content"));
   const rawEditableDir =
     options.editableContentDir ?? process.env.STUDY_EDITABLE_CONTENT_DIR;
@@ -146,7 +148,6 @@ export function createApp(options: AppOptions = {}) {
   if (options.watchContent) {
     questionEditor.watchDisk();
   }
-  const native = Boolean(options.nativePlatform);
   const configured = process.env.STUDY_CODEX_EXECUTABLE;
   const executable = native ? "" : options.codexExecutable ?? configured;
   const session = new ChatGPTSession(dataDir, native,
@@ -168,7 +169,6 @@ export function createApp(options: AppOptions = {}) {
   );
   repo.simulationTitle = (id) => simulations.paperTitle(id);
   const mockExams = new MockExamStore(repo, simulations);
-  const app = express();
   const obsidian = new ObsidianService(
     repo,
     options.obsidianSocketPath ??
@@ -180,7 +180,6 @@ export function createApp(options: AppOptions = {}) {
     Promise<RecommendationResult>
   >();
   const recommendationRequest = (
-    req: Request,
     channel: RecommendationChannel,
     exclude: string[],
     refresh: boolean,
@@ -200,7 +199,7 @@ export function createApp(options: AppOptions = {}) {
         try {
           const engine = repo.recommendationPreferences().engine;
           let result =
-            engine === "codex" && isLoopback(req)
+            engine === "codex"
               ? await codex.recommend(excluded, channel)
               : {
                   ...repo.recommendation(excluded, channel),
@@ -249,46 +248,15 @@ export function createApp(options: AppOptions = {}) {
       throw new HttpError(400, "最多排除 20 道有效题目");
     return value.map((id) => repo.canonicalId(id));
   };
-  app.disable("x-powered-by");
-  app.use((req, res, next) => {
-    if (
-      !process.env.STUDY_HOST &&
-      !["127.0.0.1", "localhost", "[::1]"].includes(req.hostname)
-    ) {
-      next(new HttpError(403, "请使用本机地址访问"));
-      return;
-    }
-    res.setHeader("X-Content-Type-Options", "nosniff");
-    res.setHeader("Referrer-Policy", "same-origin");
-    if (req.path.startsWith("/api/"))
-      res.setHeader("Cache-Control", "no-store");
-    if (["POST", "PATCH", "PUT", "DELETE"].includes(req.method)) {
-      const origin = req.get("origin");
-      let valid = true;
-      if (origin) {
-        try {
-          const parsed = new URL(origin);
-          valid =
-            ["http:", "https:"].includes(parsed.protocol) &&
-            parsed.host === req.get("host");
-        } catch {
-          valid = false;
-        }
-      }
-      if (!valid || req.get("sec-fetch-site") === "cross-site") {
-        next(new HttpError(403, "只接受来自本应用同源页面的写入请求"));
-        return;
-      }
-    }
-    next();
-  });
   app.use("/api/mock-exams", express.json({ limit: "2mb" }));
   app.use("/api/questions/:id/markdown", express.json({ limit: "512kb" }));
   app.use(express.json({ limit: "64kb" }));
   app.get("/api/health", (req, res) =>
     res.json({
       status: "ok",
-      codexAvailable: codex.available && isLoopback(req),
+      codexAvailable: codex.available,
+      assistantAllowed: true,
+      siteLogin,
       codexInstalled: codex.installed,
       assistantMode: session.mode,
       local: isLoopback(req),
@@ -328,7 +296,7 @@ export function createApp(options: AppOptions = {}) {
     const exclude = recommendationExclusions(raw ? raw.split(",") : []);
     // Older PWAs express their explicit “next recommendation” action with exclude.
     res.json(
-      await recommendationRequest(req, channel, exclude, exclude.length > 0),
+      await recommendationRequest(channel, exclude, exclude.length > 0),
     );
   });
   app.get("/api/practice/recommendation/state", (req, res) => {
@@ -344,7 +312,7 @@ export function createApp(options: AppOptions = {}) {
     const exclude = recommendationExclusions(
       body.exclude === undefined ? [] : body.exclude,
     );
-    res.json(await recommendationRequest(req, channel, exclude, true));
+    res.json(await recommendationRequest(channel, exclude, true));
   });
   app.get("/api/practice/rounds", (_req, res) => res.json(rounds.list()));
   app.post("/api/practice/rounds", (req, res) =>
@@ -762,17 +730,18 @@ export function createApp(options: AppOptions = {}) {
       next(error);
     }
   });
-  const accountStatus = (req: Request) => isLoopback(req)
-    ? { ...session.status(), local: true, cliAvailable: codex.cliAvailable, cliInstalled: codex.installed }
-    : { local: false, mode: session.mode, accounts: [], connected: false, native: false,
-      authorizing: false, welcome: false, cliAvailable: false, cliInstalled: false };
+  const accountStatus = (req: Request) => ({
+    ...session.status(),
+    local: isLoopback(req),
+    assistantAllowed: true,
+    cliAvailable: codex.cliAvailable,
+    cliInstalled: codex.installed,
+  });
   app.get("/api/codex/account", (req, res) => res.json(accountStatus(req)));
-  app.get("/api/codex/models", async (req, res) => {
-    localOnly(req);
+  app.get("/api/codex/models", async (_req, res) => {
     res.json(await session.modelCatalog());
   });
   app.post("/api/codex/models", async (req, res) => {
-    localOnly(req);
     const body = objectBody(req.body);
     ensureFields(body, ["account", "model", "effort"]);
     const { account, model, effort } = body;
@@ -784,7 +753,6 @@ export function createApp(options: AppOptions = {}) {
     res.json(await session.modelCatalog({ account, model, effort }));
   });
   app.post("/api/codex/account", async (req, res) => {
-    localOnly(req);
     const body = objectBody(req.body);
     let authorizationUrl: string | undefined;
     switch (body.action) {
@@ -805,7 +773,6 @@ export function createApp(options: AppOptions = {}) {
     res.json({ ...accountStatus(req), authorizationUrl });
   });
   app.post("/api/codex/jobs", (req, res) => {
-    localOnly(req);
     const body = objectBody(req.body);
     ensureFields(body, ["questionId", "message"]);
     if (
@@ -818,11 +785,9 @@ export function createApp(options: AppOptions = {}) {
     res.status(202).json(codex.start(body.questionId, body.message));
   });
   app.get("/api/codex/jobs/:id", (req, res) => {
-    localOnly(req);
     res.json(repo.job(questionId(req)));
   });
   app.post("/api/codex/handoff", (req, res) => {
-    localOnly(req);
     if (session.mode !== "cli") throw new HttpError(403, "此功能仅用于 Codex CLI");
     const body = objectBody(req.body);
     ensureFields(body, ["questionId", "kind"]);
