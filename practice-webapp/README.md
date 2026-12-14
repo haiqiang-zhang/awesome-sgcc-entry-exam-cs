@@ -5,7 +5,7 @@
 <h1 align="center">SGCC 刷题 WebApp</h1>
 
 <p align="center">
-  面向国家电网计算机类招聘考试的网页刷题工具，支持 PWA。<br>
+  面向国家电网计算机类招聘考试的刷题工具，提供 Windows、macOS 和 Android 客户端，也可通过网页或 PWA 使用。<br>
   收录 <strong>16,567</strong> 道精选<a href="#题库范围">专业科目日常练习题</a>和 <strong>27</strong> 套模拟练习卷。
 </p>
 
