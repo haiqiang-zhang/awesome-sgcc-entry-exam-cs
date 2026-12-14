@@ -1,3 +1,4 @@
+import { paperBankName } from "../../shared/paper-titles";
 import { questionBanks } from "../../shared/question-banks";
 import { BookOpen, ChevronRight, FileText } from "lucide-react";
 import { Badge } from "./ui/badge";
@@ -75,7 +76,7 @@ export function QuestionBankLabels({
             variant="outline"
             className="max-w-full whitespace-normal"
           >
-            {bank.name}
+            {paperBankName(bank)}
           </Badge>
         ))}
       </div>

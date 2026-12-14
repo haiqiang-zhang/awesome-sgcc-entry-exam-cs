@@ -11,6 +11,11 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { createApp } from "../server/app.ts";
+import { openDatabase } from "../server/db.ts";
+import { MockExamStore } from "../server/mock-exams.ts";
+import { Repository } from "../server/repository.ts";
+import { SimulationStore } from "../server/simulation.ts";
+import { paperTitle } from "../shared/paper-titles.ts";
 import { loadReferencedPapers } from "../server/referenced-papers.ts";
 import { parseQuestion, renderQuestion } from "../shared/question-markdown.ts";
 
@@ -157,4 +162,89 @@ test("desktop bank overlays edits and keeps bundled images and new questions", (
   } finally {
     service.close();
   }
+});
+
+test("publisher codes preserve the printed name, date and paper number", () => {
+  for (const [id, original, expected] of [
+    ["vivi-sprint-12", "vivi冲刺模拟卷12", "VV 冲刺模拟卷12"],
+    [
+      "vivi-computer-final-20261130",
+      "vivi 计算机类结课测试（11.30）",
+      "VV 计算机类结课测试（11.30）",
+    ],
+    [
+      "archive-gwzpks-20260927",
+      "27届国网【计算机类】全科模考1",
+      "YC 27届国网【计算机类】全科模考1",
+    ],
+    ["archive-yicheng-20261201", "考前密卷", "YC 考前密卷"],
+    [
+      "archive-hengzhen-20261030",
+      "27届10月模考大赛-计算机类",
+      "HZ 27届10月模考大赛-计算机类",
+    ],
+    [
+      "hengzhen-2027-cs",
+      "衡真27届一批计算机类模考卷五",
+      "HZ 27届一批计算机类模考卷五",
+    ],
+    ["tianxing-2027-1", "天行全真模拟卷1", "TX 全真模拟卷1"],
+    ["archive-luoyan-20261112", "珞研27模拟卷2", "LY 27模拟卷2"],
+    [
+      "archive-erpangtihai-20261011",
+      "与伴考前60天摸底考-国网计算机",
+      "YB 考前60天摸底考-国网计算机",
+    ],
+    ["demo", "我的测试卷", "我的测试卷"],
+  ]) {
+    assert.equal(paperTitle(id, original), expected);
+    assert.equal(paperTitle(id, expected), expected);
+  }
+});
+
+test("old scores and wrong answers follow the paper ID without changing the snapshot", (t) => {
+  const db = openDatabase(":memory:");
+  t.after(() => db.close());
+  const repo = new Repository(db);
+  const id = "vivi-sprint-1";
+  const original = "vivi冲刺模拟卷1";
+  const q = parseQuestion(
+    fixture.replace("demo", id).replace("示例试卷", original),
+    path,
+  );
+  repo.importQuestions([q]);
+  const [paper] = loadReferencedPapers(repo.all());
+  const old = new SimulationStore(db, [{ ...paper, title: original }]);
+  const run = old.start("existing-run", id, 120);
+  const answered = old.checkpoint(run.id, {
+    version: run.version,
+    question: 1,
+    selected: ["B"],
+  });
+  const { result } = old.submit(run.id, answered.version);
+  assert.equal(result?.wrong, 1);
+  const snapshot = () =>
+    db.prepare("SELECT body FROM simulation_sessions WHERE id=?").get(run.id)
+      ?.body;
+  const before = snapshot();
+
+  const current = new SimulationStore(db, [paper]);
+  repo.simulationTitle = (id) => current.paperTitle(id);
+  const analytics = new MockExamStore(repo, current);
+  function check(title: string) {
+    assert.equal(current.catalog()[0].title, title);
+    assert.equal(current.get(run.id).paper.title, title);
+    assert.equal(current.list()[0].title, title);
+    assert.equal(analytics.summaries()[0].title, title);
+    assert.equal(
+      repo.stateMap().get(q.id)?.simulationSources?.[0].title,
+      title,
+    );
+    assert.equal(repo.detail(q.id).simulationTitles?.[id], title);
+    assert.deepEqual(current.get(run.id).result, result);
+    assert.equal(snapshot(), before);
+  }
+  check("VV 冲刺模拟卷1");
+  current.renamePaper(id, "个人复习卷");
+  check("个人复习卷");
 });

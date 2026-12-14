@@ -1,3 +1,4 @@
+import { paperTitle } from "../shared/paper-titles.ts";
 import { isSimulationBank } from "../shared/question-banks.ts";
 import { createHash } from "node:crypto";
 import {
@@ -44,7 +45,7 @@ export function indexQuestionPapers(
             paper: {
               id,
               name: mixed
-                ? source.file.replace(/\.pdf$/i, "")
+                ? paperTitle(bank.id, source.file.replace(/\.pdf$/i, ""))
                 : `第 ${source.paper} 套`,
               bankId: bank.id,
               bank: bank.name,

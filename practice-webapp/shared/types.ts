@@ -143,6 +143,8 @@ export interface QuestionState {
   }[];
 }
 export interface QuestionDetail extends Question {
+  /** Display labels for the source papers, separate from original file names. */
+  simulationTitles?: Record<string, string>;
   revision: string;
   state: QuestionState;
   history: Attempt[];

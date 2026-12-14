@@ -1,5 +1,10 @@
 import { FileText } from "lucide-react";
-import type { Question, QuestionPaper } from "../../shared/types";
+import { paperBankName, paperTitle } from "../../shared/paper-titles";
+import type {
+  Question,
+  QuestionDetail,
+  QuestionPaper,
+} from "../../shared/types";
 import {
   paperAnswerReference,
   questionSourceGroups,
@@ -27,7 +32,7 @@ export function PaperAnswerReference({
 }
 
 /** All editions remain inspectable without repeating the primary source. */
-export function QuestionSources({ question: q }: { question: Question }) {
+export function QuestionSources({ question: q }: { question: QuestionDetail }) {
   const groups = questionSourceGroups(q);
   return (
     <section className="question-sources" aria-label="题目来源">
@@ -35,42 +40,55 @@ export function QuestionSources({ question: q }: { question: Question }) {
         <FileText size={17} aria-hidden="true" />
         <h3>题目来源</h3>
       </div>
-      {groups.map(({ bank, entries }) => (
-        <div
-          key={bank?.id ?? "unattributed"}
-          className="question-source-group"
-          role="group"
-          aria-label={bank?.name ?? "其他来源"}
-          data-source-bank={bank?.id ?? ""}
-        >
-          <h4>{bank?.name ?? "其他来源"}</h4>
-          {entries.map((entry, index) => (
-            <SourceRecord
-              key={`${q.id}-${index}`}
-              entry={entry}
-              showFile={entries.length > 1}
-            />
-          ))}
-        </div>
-      ))}
+      {groups.map(({ bank, entries }) => {
+        const name = bank ? paperBankName(bank) : "其他来源";
+        return (
+          <div
+            key={bank?.id ?? "unattributed"}
+            className="question-source-group"
+            role="group"
+            aria-label={name}
+            data-source-bank={bank?.id ?? ""}
+          >
+            <h4>{name}</h4>
+            {entries.map((entry, index) => (
+              <SourceRecord
+                key={`${q.id}-${index}`}
+                entry={entry}
+                bankId={bank?.id}
+                titles={q.simulationTitles}
+                showFile={entries.length > 1}
+              />
+            ))}
+          </div>
+        );
+      })}
     </section>
   );
 }
 
 function SourceRecord({
   entry: { source },
+  bankId,
+  titles,
   showFile,
 }: {
   entry: SourceEntry;
+  bankId?: string;
+  titles?: QuestionDetail["simulationTitles"];
   showFile: boolean;
 }) {
   const paper = source.printedPaper ?? source.paper;
   const number = source.printedQuestionNumber ?? source.originalNumber;
+  const title = source.simulationPaperId && titles?.[source.simulationPaperId];
+  const file =
+    source.paperScope === "mixed"
+      ? paperTitle(bankId ?? "", source.file.replace(/\.pdf$/i, ""))
+      : source.file;
+  const showName =
+    showFile || source.simulationPaperId || source.paperScope === "mixed";
   const parts = [
-    (showFile || source.simulationPaperId || source.paperScope === "mixed") &&
-    !source.file.startsWith("SKM_")
-      ? source.file
-      : "",
+    title || (showName && !file.startsWith("SKM_") ? file : ""),
     paper && source.paperScope !== "mixed" ? `第 ${paper} 套` : "",
     number ? `第 ${number} 题` : "",
   ].filter(Boolean);

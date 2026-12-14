@@ -1,3 +1,4 @@
+import { paperTitle } from "../shared/paper-titles.ts";
 import { createHash } from "node:crypto";
 import { dirname } from "node:path/posix";
 import type { ExamPaper, ExamQuestion } from "../shared/simulation.ts";
@@ -26,7 +27,7 @@ export function loadReferencedPapers(questions: Question[]): ExamPaper[] {
         defaultMinutes: 180,
         questions: [],
       };
-      if (exam.title) p.title = exam.title;
+      if (exam.title) p.title = paperTitle(id, exam.title);
       if (exam.minutes) p.defaultMinutes = exam.minutes;
       const v = exam.printed;
       const type = v?.type ?? q.type;

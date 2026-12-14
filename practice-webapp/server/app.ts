@@ -166,6 +166,7 @@ export function createApp(options: AppOptions = {}) {
     db,
     options.importBank === false ? [] : loadReferencedPapers(repo.all()),
   );
+  repo.simulationTitle = (id) => simulations.paperTitle(id);
   const mockExams = new MockExamStore(repo, simulations);
   const app = express();
   const obsidian = new ObsidianService(

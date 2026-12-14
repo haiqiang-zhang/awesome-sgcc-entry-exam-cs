@@ -115,7 +115,7 @@ export const emptyState = (id: string): QuestionState => ({
 // Exam dates have no time-of-day: only a later local date, or a real answer after
 // the error was linked, can establish correction. Reads never rewrite history.
 const stateQuery = (singleQuestion: boolean) => `WITH online AS MATERIALIZED (
-  SELECT m.question_id, w.run_id, w.title, w.subject, w.number, w.submitted_at
+  SELECT m.question_id, w.run_id, w.paper_id, w.title, w.subject, w.number, w.submitted_at
   FROM simulation_wrong_items w JOIN simulation_question_map m USING(paper_id,source_id)
   WHERE NOT EXISTS (SELECT 1 FROM external_error_links e WHERE e.exam_id=w.run_id AND e.question_id=m.question_id)
   ${singleQuestion ? "AND m.question_id=$questionId" : ""}
@@ -133,7 +133,7 @@ const stateQuery = (singleQuestion: boolean) => `WITH online AS MATERIALIZED (
     s.first_answer,s.first_correct,s.last_correct,COALESCE(s.note,'') AS note,s.last_attempt_at,
     EXISTS (SELECT 1 FROM attempts a WHERE a.question_id=ids.question_id AND a.correct=0) AS bank_error,
     (SELECT MAX(submitted_at) FROM online o WHERE o.question_id=ids.question_id) AS online_time,
-    (SELECT json_group_array(json_object('runId',run_id,'title',title,'number',number,'subject',subject,'submittedAt',submitted_at) ORDER BY submitted_at DESC,number) FROM online o WHERE o.question_id=ids.question_id) AS online_sources,
+    (SELECT json_group_array(json_object('runId',run_id,'paperId',paper_id,'title',title,'number',number,'subject',subject,'submittedAt',submitted_at) ORDER BY submitted_at DESC,number) FROM online o WHERE o.question_id=ids.question_id) AS online_sources,
     (SELECT MAX(exam_date) FROM external_error_links e WHERE e.question_id=ids.question_id) AS mock_date,
     (SELECT MAX(linked_at) FROM external_error_links e WHERE e.question_id=ids.question_id) AS mock_linked_at,
     (SELECT json_group_array(DISTINCT exam_id) FROM external_error_links e WHERE e.question_id=ids.question_id) AS mock_exam_ids,
@@ -154,10 +154,14 @@ SELECT *,
   (ever_wrong AND resolved_error) AS derived_corrected FROM resolved`;
 const stateSelect = stateQuery(false);
 const singleStateSelect = stateQuery(true);
-const fromState = (row: Row): QuestionState => {
-  const online: NonNullable<QuestionState["simulationSources"]> = JSON.parse(
-    row.online_sources || "[]",
-  );
+type SimulationTitle = (paperId: string) => string | undefined;
+const fromState = (row: Row, titleFor?: SimulationTitle): QuestionState => {
+  type Source = NonNullable<QuestionState["simulationSources"]>[number];
+  const sources: (Source & { paperId: string })[] = JSON.parse(row.online_sources || "[]");
+  const online = sources.map(({ paperId, ...source }) => ({
+    ...source,
+    title: titleFor?.(paperId) ?? source.title,
+  }));
   return {
     questionId: row.question_id,
     learningStatus: row.learning_status,
@@ -302,6 +306,7 @@ export class Repository {
   private readonly migratedIds;
   private readonly migratedRevisions;
   private readonly rewriteQuestionIdReferences;
+  simulationTitle?: SimulationTitle;
   constructor(public readonly db: DatabaseSync) {
     this.versions = new ReadVersions(db);
     const entries = appliedQuestionIdEntries(db);
@@ -718,12 +723,21 @@ export class Repository {
   state(id: string): QuestionState {
     id = this.canonicalId(id);
     const row = this.db.prepare(singleStateSelect).get({ $questionId: id });
-    return row ? fromState(row) : emptyState(id);
+    return row ? fromState(row, this.simulationTitle) : emptyState(id);
   }
   detail(id: string): QuestionDetail {
     id = this.canonicalId(id);
+    const q = this.question(id);
+    const titles: Record<string, string> = {};
+    for (const source of [q.source, ...(q.sources ?? [])]) {
+      const paperId = source.simulationPaperId;
+      if (!paperId || Object.hasOwn(titles, paperId)) continue;
+      const title = this.simulationTitle?.(paperId);
+      if (title) titles[paperId] = title;
+    }
     return {
-      ...this.question(id),
+      ...q,
+      ...(Object.keys(titles).length ? { simulationTitles: titles } : {}),
       revision: this.db
         .prepare("SELECT revision FROM questions WHERE id=?")
         .get(id)!.revision as string,
@@ -775,10 +789,16 @@ export class Repository {
     const statement = ids
       ? `${stateSelect} WHERE question_id IN (${ids.map(() => "?").join(",")})`
       : stateSelect;
+    // Resolve a paper only once per read, even for a long list of mistakes.
+    const titles = new Map<string, string | undefined>();
+    const titleFor = (id: string) => {
+      if (!titles.has(id)) titles.set(id, this.simulationTitle?.(id));
+      return titles.get(id);
+    };
     return new Map(
       (this.db.prepare(statement).all(...(ids ?? [])) as Row[]).map((row) => [
         row.question_id,
-        fromState(row),
+        fromState(row, titleFor),
       ]),
     );
   }

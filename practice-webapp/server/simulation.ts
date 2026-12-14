@@ -1,3 +1,4 @@
+import { paperTitle } from "../shared/paper-titles.ts";
 import { isDeepStrictEqual } from "node:util";
 import type { DatabaseSync } from "node:sqlite";
 import type {
@@ -155,7 +156,7 @@ export class SimulationStore {
     for (const row of legacy) {
       const source = this.papers.get(String(row.paper_id));
       const title = String(row.title).trim();
-      if (source && title && title.length <= 160 && title !== source.title)
+      if (source && title && title.length <= 160 && paperTitle(source.id, title) !== source.title)
         recover.run(source.id, title);
     }
   }
@@ -406,13 +407,14 @@ export class SimulationStore {
       if (!paper) throw new HttpError(404, "试卷不存在");
       const startedAt = this.now();
       const snapshot = structuredClone(confirmedPaper(this.db, paper));
+      snapshot.title = this.paperTitle(paperId) ?? paper.title;
       const ids = simulationQuestionIds(this.db, paper.id);
       for (const q of snapshot.questions)
         q.questionId = ids.get(q.sourceId) ?? q.questionId;
       const s: StoredSession = {
         id,
         paperId,
-        title: paper.title,
+        title: snapshot.title,
         version: 1,
         status: "active",
         minutes,
