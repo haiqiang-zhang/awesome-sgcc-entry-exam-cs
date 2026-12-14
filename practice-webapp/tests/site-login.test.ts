@@ -138,6 +138,19 @@ test("a site session enables remote AI but not local files, and logout revokes t
   const page = await send(redirect.headers.location, forwarded);
   assert.equal(page.status, 200);
   assert.match(page.headers["cache-control"], /no-store/);
+  // The login page must work before any private static files can be fetched.
+  for (const asset of [
+    "public/grid-logo.svg",
+    "src/components/study-landscape.svg",
+  ]) {
+    assert.ok(page.raw.includes(readFileSync(asset, "utf8").trim()));
+  }
+  assert.doesNotMatch(page.raw, /<(?:link|img)\b|<script[^>]*\bsrc=/i);
+  const csp = page.headers["content-security-policy"] ?? "";
+  for (const tag of ["style", "script"]) {
+    const nonce = page.raw.match(new RegExp(`<${tag} nonce="([^"]+)"`))?.[1];
+    assert.ok(nonce && csp.includes(`${tag}-src 'nonce-${nonce}'`));
+  }
   for (const path of [
     "/api/export",
     "/api/backup",
