@@ -17,7 +17,7 @@ import type {
 import { transaction } from "./db.ts";
 import { HttpError, objectBody } from "./errors.ts";
 import type { Repository, AttemptInput } from "./repository.ts";
-import type { PracticeRoundSource } from "./practice-round-sources.ts";
+import { roundScopeLabels, type PracticeRoundSource } from "./practice-round-sources.ts";
 import { isCorrectionFilter } from "../shared/wrong-review.ts";
 
 type Row = Record<string, any>;
@@ -61,13 +61,19 @@ const roundStatistics = `SELECT r.*, r.rowid AS insertion_order, COUNT(CASE WHEN
   COUNT(CASE WHEN q.active=1 AND i.position < r.current_position THEN 1 END) AS current_index
   FROM practice_rounds r LEFT JOIN practice_round_items i ON i.round_id=r.id LEFT JOIN questions q ON q.id=i.question_id
   GROUP BY r.id`;
-const summary = (row: Row): PracticeRoundSummary => ({
+const roundScope = (repo: Repository, row: Row) => {
+  const parameters = JSON.parse(row.parameters);
+  return {
+    bankId: parameters.bank,
+    scopeLabels: roundScopeLabels(repo, row.source, parameters, JSON.parse(row.scope_labels)),
+  };
+};
+const summary = (repo: Repository, row: Row): PracticeRoundSummary => ({
   id: row.id,
   activity: row.activity,
   reviewed: row.reviewed,
   title: roundTitle(row),
-  scopeLabels: JSON.parse(row.scope_labels),
-  bankId: JSON.parse(row.parameters).bank,
+  ...roundScope(repo, row),
   status: row.pending > 0 ? "active" : "completed",
   total: row.total,
   answered: row.answered,
@@ -215,8 +221,7 @@ export class PracticeRoundService {
       title: roundTitle(row),
       source: row.source,
       parameters: JSON.parse(row.parameters),
-      bankId: JSON.parse(row.parameters).bank,
-      scopeLabels: JSON.parse(row.scope_labels),
+      ...roundScope(this.repo, row),
       ids: items.map((item) => item.question_id),
       total: items.length,
       unavailable: all.length - items.length,
@@ -261,7 +266,7 @@ export class PracticeRoundService {
         `SELECT * FROM (${roundStatistics}) WHERE pending>0 ORDER BY last_opened_at DESC, updated_at DESC, insertion_order DESC LIMIT 20`,
       )
       .all() as Row[];
-    return rows.map(summary);
+    return rows.map((row) => summary(this.repo, row));
   }
   history(
     status: PracticeRoundHistoryStatus = "all",
@@ -292,7 +297,7 @@ export class PracticeRoundService {
       completed: counts.completed as number,
     };
     return {
-      items: items.map(summary),
+      items: items.map((row) => summary(this.repo, row)),
       total: totals[status],
       page,
       pageSize,

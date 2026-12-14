@@ -35,6 +35,41 @@ const collectionNames: Record<string, string> = {
   "answer-provisional": "答案待验证",
 };
 
+function examLabel(repo: Repository, id: string): string | undefined {
+  const row = repo.db.prepare(`
+    SELECT json_extract(body,'$.paperId') AS paper_id, json_extract(body,'$.title') AS title
+      FROM simulation_sessions WHERE id=? AND json_extract(body,'$.status')='submitted'
+    UNION ALL
+    SELECT json_extract(body,'$.paperId'), json_extract(body,'$.title')
+      FROM mock_exams WHERE id=? AND deleted=0
+    LIMIT 1
+  `).get(id, id);
+  if (!row) return undefined;
+  const linked = typeof row.paper_id === "string" ? repo.simulationTitle?.(row.paper_id) : undefined;
+  return linked ?? (typeof row.title === "string" ? row.title : undefined);
+}
+
+// Resolve the leading [review source?, exam?, bank, subject, paper?] labels by
+// stable ID so history follows the catalog without rewriting saved rounds.
+export function roundScopeLabels(
+  repo: Repository,
+  source: string,
+  p: Record<string, string>,
+  labels: string[],
+): string[] {
+  if (source !== "filtered" && source !== "correction") return labels;
+  let offset = p.reviewSource === "mock" || p.reviewSource === "bank" ? 1 : 0;
+  if (p.exam && offset < labels.length) {
+    labels[offset] = examLabel(repo, p.exam) ?? labels[offset];
+    offset++;
+  }
+  if (p.paper && offset + 2 < labels.length) {
+    const paper = repo.paper(p.paper);
+    if (paper && !paper.subjectId) labels[offset + 2] = paper.name;
+  }
+  return labels;
+}
+
 /** Register another source (e.g. a mock exam) without changing persistence or resumption. */
 function createFilteredRoundPlan(
   repo: Repository,
@@ -106,17 +141,7 @@ function createFilteredRoundPlan(
       : p.reviewSource === "bank"
         ? ["题库错题"]
         : []),
-    ...(p.exam
-      ? [
-          String(
-            repo.db
-              .prepare(
-                "SELECT json_extract(body,'$.title') AS title FROM mock_exams WHERE id=? AND deleted=0",
-              )
-              .get(p.exam)?.title ?? "指定模考",
-          ),
-        ]
-      : []),
+    ...(p.exam ? [examLabel(repo, p.exam) ?? "指定模考"] : []),
     bank?.name ?? paper?.bank ?? "全部题库",
     subject?.name ?? paper?.subject ?? "全部科目",
     ...(p.paper ? [paper?.name ?? "指定套卷"] : []),

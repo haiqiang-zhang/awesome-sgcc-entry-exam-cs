@@ -11,12 +11,24 @@ const providers: [RegExp, string, RegExp][] = [
   [/^archive-erpangtihai-20261011$/, "YB", /^与伴/],
 ];
 
-export function paperTitle(id: string, original: string): string {
+export function paperTitle(
+  id: string,
+  original: string,
+  source: "catalog" | "saved" = "catalog",
+): string {
   const provider = providers.find(([pattern]) => pattern.test(id));
   if (!provider) return original;
   const [, code, publisher] = provider;
-  const name = original.trim().replace(publisher, "").trimStart();
-  return name && !name.startsWith(code + " ") ? code + " " + name : name;
+  const title = original.trim();
+  const coded = title.startsWith(code + " ");
+  // Keep personal names that don't carry a publisher prefix.
+  if (source === "saved" && !coded && !publisher.test(title)) return original;
+  const name = (coded ? title.slice(code.length).trimStart() : title)
+    .replace(publisher, "")
+    .trimStart()
+    // Some 2027 papers use "27模拟卷" or "27新考纲" for the cohort.
+    .replace(/^(?:(?:20)?27\s*届|27(?=模拟卷|新考纲))\s*/, "");
+  return name ? code + " 27届 " + name : title;
 }
 
 export function paperBankName(bank: QuestionBank): string {

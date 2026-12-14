@@ -111,7 +111,7 @@ export function gradeExam(
 }
 export function storedPaperTitle(db: DatabaseSync, id: string): string | undefined {
   const row = db.prepare("SELECT title FROM simulation_paper_titles WHERE paper_id=?").get(id);
-  return typeof row?.title === "string" ? row.title : undefined;
+  return typeof row?.title === "string" ? paperTitle(id, row.title, "saved") : undefined;
 }
 
 export function simulationQuestionIds(db: DatabaseSync, paperId: string) {

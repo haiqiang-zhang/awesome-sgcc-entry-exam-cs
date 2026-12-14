@@ -13,6 +13,8 @@ import { test } from "node:test";
 import { createApp } from "../server/app.ts";
 import { openDatabase } from "../server/db.ts";
 import { MockExamStore } from "../server/mock-exams.ts";
+import { PracticeRoundService } from "../server/practice-round-service.ts";
+import { correctionRoundSource } from "../server/practice-round-sources.ts";
 import { Repository } from "../server/repository.ts";
 import { SimulationStore } from "../server/simulation.ts";
 import { paperTitle } from "../shared/paper-titles.ts";
@@ -164,36 +166,52 @@ test("desktop bank overlays edits and keeps bundled images and new questions", (
   }
 });
 
-test("publisher codes preserve the printed name, date and paper number", () => {
+test("paper names include one cohort after the publisher and preserve dates and numbers", () => {
   for (const [id, original, expected] of [
-    ["vivi-sprint-12", "vivi冲刺模拟卷12", "VV 冲刺模拟卷12"],
+    ["vivi-sprint-12", "vivi冲刺模拟卷12", "VV 27届 冲刺模拟卷12"],
     [
       "vivi-computer-final-20261130",
       "vivi 计算机类结课测试（11.30）",
-      "VV 计算机类结课测试（11.30）",
+      "VV 27届 计算机类结课测试（11.30）",
     ],
     [
       "archive-gwzpks-20260927",
       "27届国网【计算机类】全科模考1",
-      "YC 27届国网【计算机类】全科模考1",
+      "YC 27届 国网【计算机类】全科模考1",
     ],
-    ["archive-yicheng-20261201", "考前密卷", "YC 考前密卷"],
+    ["archive-yicheng-20261201", "考前密卷", "YC 27届 考前密卷"],
     [
       "archive-hengzhen-20261030",
       "27届10月模考大赛-计算机类",
-      "HZ 27届10月模考大赛-计算机类",
+      "HZ 27届 10月模考大赛-计算机类",
     ],
     [
       "hengzhen-2027-cs",
       "衡真27届一批计算机类模考卷五",
-      "HZ 27届一批计算机类模考卷五",
+      "HZ 27届 一批计算机类模考卷五",
     ],
-    ["tianxing-2027-1", "天行全真模拟卷1", "TX 全真模拟卷1"],
-    ["archive-luoyan-20261112", "珞研27模拟卷2", "LY 27模拟卷2"],
+    ["tianxing-2027-1", "天行全真模拟卷1", "TX 27届 全真模拟卷1"],
+    ["archive-luoyan-20261112", "珞研27模拟卷2", "LY 27届 模拟卷2"],
     [
       "archive-erpangtihai-20261011",
       "与伴考前60天摸底考-国网计算机",
-      "YB 考前60天摸底考-国网计算机",
+      "YB 27届 考前60天摸底考-国网计算机",
+    ],
+    [
+      "archive-luoyan-20261105",
+      "27新考纲摸底模考-计算机",
+      "LY 27届 新考纲摸底模考-计算机",
+    ],
+    [
+      "archive-luoyan-20261002",
+      "国网计算机冲刺模拟卷1（2026新考纲）",
+      "LY 27届 国网计算机冲刺模拟卷1（2026新考纲）",
+    ],
+    ["archive-luoyan-20261122", "LY 27模拟卷8", "LY 27届 模拟卷8"],
+    [
+      "archive-yicheng-20261201",
+      "YC 27届国网1批【计算机类】考前密卷",
+      "YC 27届 国网1批【计算机类】考前密卷",
     ],
     ["demo", "我的测试卷", "我的测试卷"],
   ]) {
@@ -228,11 +246,20 @@ test("old scores and wrong answers follow the paper ID without changing the snap
       ?.body;
   const before = snapshot();
 
+  const rounds = new PracticeRoundService(repo, [correctionRoundSource]);
+  const correction = rounds.start({
+    requestId: "review-round",
+    source: "correction",
+    parameters: { reviewSource: "mock", exam: run.id },
+  });
+  assert.equal(correction.scopeLabels[1], original);
   const current = new SimulationStore(db, [paper]);
   repo.simulationTitle = (id) => current.paperTitle(id);
   const analytics = new MockExamStore(repo, current);
   function check(title: string) {
     assert.equal(current.catalog()[0].title, title);
+    assert.equal(rounds.get(correction.id).scopeLabels[1], title);
+    assert.equal(rounds.history().items[0].scopeLabels[1], title);
     assert.equal(current.get(run.id).paper.title, title);
     assert.equal(current.list()[0].title, title);
     assert.equal(analytics.summaries()[0].title, title);
@@ -244,7 +271,9 @@ test("old scores and wrong answers follow the paper ID without changing the snap
     assert.deepEqual(current.get(run.id).result, result);
     assert.equal(snapshot(), before);
   }
-  check("VV 冲刺模拟卷1");
+  check("VV 27届 冲刺模拟卷1");
+  current.renamePaper(id, "VV 冲刺模拟卷1");
+  check("VV 27届 冲刺模拟卷1");
   current.renamePaper(id, "个人复习卷");
   check("个人复习卷");
 });
