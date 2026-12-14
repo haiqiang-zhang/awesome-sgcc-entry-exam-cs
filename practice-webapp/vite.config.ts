@@ -14,7 +14,7 @@ export default defineConfig(({ mode }) => ({
     VitePWA({
       disable: mode === "native",
       registerType: "prompt",
-      includeAssets: ["grid-logo.svg", "launch.css", "icons/grid-*.png"],
+      includeAssets: ["grid-logo.svg", "chatgpt-logo-white.svg", "launch.css", "icons/grid-*.png"],
       manifest: {
         id: "/",
         name: "SGCC Entry Exam 学习平台",
@@ -61,7 +61,7 @@ export default defineConfig(({ mode }) => ({
           {
             // Only read APIs. Never queue or cache writes, backups or Codex requests.
             urlPattern:
-              /\/api\/(?:catalog|collections|wrong-questions\/overview|questions(?:\/(?!count(?:[/?]|$))[^/?]+(?:\/revisions\/[^/?]+)?)?|practice\/(?:queue|rounds(?:\/[^/?]+)?))(?:\?.*)?$/,
+              /\/api\/(?:settings\/study-plan|catalog|collections|wrong-questions\/overview|questions(?:\/(?!count(?:[/?]|$))[^/?]+(?:\/revisions\/[^/?]+)?)?|practice\/(?:queue|rounds(?:\/[^/?]+)?))(?:\?.*)?$/,
             handler: "NetworkFirst",
             method: "GET",
             options: {

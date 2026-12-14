@@ -46,6 +46,9 @@ export { ApiError, request } from "./http";
 import type {
   Catalog,
   CodexJob,
+  StudyPlan,
+  AssistantAction,
+  AssistantStatus,
   Question,
   QuestionDetail,
   QuestionList,
@@ -79,6 +82,20 @@ function queryString(params: Record<string, string | number | undefined>) {
 }
 
 export const api = {
+  studyPlan: (signal?: AbortSignal) =>
+    read<StudyPlan>("/settings/study-plan", signal),
+  saveStudyPlan: (plan: StudyPlan) =>
+    request<StudyPlan>("/settings/study-plan", {
+      method: "PUT",
+      body: JSON.stringify(plan),
+    }),
+  assistant: (signal?: AbortSignal) =>
+    request<AssistantStatus>("/codex/account", { signal }),
+  assistantAction: (action: AssistantAction) =>
+    request<AssistantStatus & { authorizationUrl?: string }>("/codex/account", {
+      method: "POST", body: JSON.stringify(action),
+      timeoutMs: action.action === "logout" ? 35_000 : undefined,
+    }),
   recitationPrompt: (id: string, viewId: string, signal?: AbortSignal) =>
     request<{ review: boolean }>(`/questions/${encodeURIComponent(id)}/recitation`, {
       method: "POST", body: JSON.stringify({ viewId }), signal,
@@ -365,7 +382,7 @@ export const api = {
       body: JSON.stringify(data),
     }),
   health: (signal?: AbortSignal) =>
-    request<{ status: string; codexAvailable: boolean }>("/health", { signal }),
+    request<{ status: string; codexAvailable: boolean; assistantMode: AssistantStatus['mode']; local: boolean }>("/health", { signal }),
   obsidianStatus: (signal?: AbortSignal) =>
     request<ObsidianStatus>("/obsidian/status", { signal, cache: "no-store" }),
   obsidianSync: () =>

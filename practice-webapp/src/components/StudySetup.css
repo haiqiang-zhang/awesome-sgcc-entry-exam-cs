@@ -1,0 +1,318 @@
+.study-setup {
+  --green: #156450;
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: max(env(safe-area-inset-top), 24px)
+    max(env(safe-area-inset-right), 24px) max(env(safe-area-inset-bottom), 24px)
+    max(env(safe-area-inset-left), 24px);
+  background: #f4f7f6;
+  color: #162b25;
+}
+.study-setup-sheet {
+  display: grid;
+  grid-template-columns: 40% minmax(0, 1fr);
+  width: min(100%, 870px);
+  min-height: 450px;
+  background: white;
+  border-radius: 24px;
+  overflow: hidden;
+  box-shadow:
+    0 0 0 1px #244b3a0a,
+    0 24px 64px -22px #123d2d29;
+}
+.study-setup-art {
+  padding: 36px;
+  background:
+    url("./study-landscape.svg") right bottom / 200% auto no-repeat,
+    linear-gradient(#eff8f4, #daeee5);
+  color: #124f3f;
+}
+.study-brand {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 18px;
+  font-weight: 650;
+  letter-spacing: -0.03em;
+}
+.study-brand img {
+  margin-left: -3px;
+}
+.study-setup-count {
+  margin-top: 39px;
+  line-height: 1.3;
+  font-size: 34px;
+  font-weight: 650;
+}
+.study-setup-count > span {
+  display: block;
+  font-size: 20px;
+  font-weight: 500;
+  margin-top: 5px;
+}
+.study-setup-count .exam-countdown > span {
+  display: block;
+}
+.study-setup-count .exam-countdown strong {
+  font-size: clamp(42px, 6.4vw, 62px);
+  font-weight: 600;
+  line-height: 1.06;
+  letter-spacing: -0.045em;
+}
+.study-setup-content {
+  padding: 46px clamp(32px, 5vw, 60px);
+  align-self: center;
+  min-width: 0;
+}
+.study-setup-steps {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  color: #5d716a;
+  font:
+    550 12px/1.3 ui-monospace,
+    monospace;
+}
+.study-setup-steps span {
+  width: 30px;
+  height: 4px;
+  border-radius: 3px;
+  background: var(--green);
+}
+.study-setup-steps span:last-child {
+  margin-right: 6px;
+}
+.study-setup-steps span + span:not(.is-current) {
+  background: #dcebe5;
+}
+.study-setup-content h1 {
+  margin: 22px 0 10px;
+  font-size: 28px;
+  font-weight: 650;
+  letter-spacing: -0.035em;
+  line-height: 1.35;
+  outline: none;
+}
+.study-setup-content form > p {
+  font-size: 14px;
+  line-height: 1.6;
+  margin: 0 0 24px;
+  color: #5d716a;
+}
+.exam-field label {
+  position: relative;
+  display: grid;
+  gap: 7px;
+  min-width: 0;
+  font-weight: 550;
+  font-size: 14px;
+}
+.exam-field input {
+  width: 100%;
+  min-width: 0;
+  height: 46px;
+  border: 1px solid #cedad5;
+  border-radius: 9px;
+  background: #fff;
+  padding: 0 12px;
+  font:
+    400 16px/1.25 system-ui,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+  color: #142e24;
+}
+.exam-field input:disabled {
+  background: #f5f7f6;
+  color: #7c8884;
+}
+.exam-field input:focus {
+  outline: 3px solid #1564501a;
+  border-color: #19826a;
+}
+.exam-placeholder {
+  position: absolute;
+  inset: auto 40px 1px 1px;
+  height: 44px;
+  padding: 0 11px;
+  display: flex;
+  align-items: center;
+  color: #728079;
+  background: #fff;
+  border-radius: 8px;
+  font-size: 15px;
+  font-weight: 400;
+  pointer-events: none;
+}
+.exam-field input:focus + .exam-placeholder {
+  display: none;
+}
+.exam-field input:disabled + .exam-placeholder {
+  background: #f5f7f6;
+}
+.exam-field ::-webkit-calendar-picker-indicator {
+  cursor: pointer;
+}
+.study-setup-actions,
+.exam-settings-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 32px;
+}
+.study-setup-actions button {
+  height: 44px;
+  font-size: 15px;
+  border-radius: 9px;
+}
+.study-setup-actions button:first-child {
+  color: #506761;
+  margin-left: -12px;
+}
+.study-setup-actions button[data-variant="default"] {
+  background: var(--green);
+}
+.study-setup-actions button[data-variant="default"]:hover {
+  background: #0c4d3c;
+}
+.study-setup-actions .study-next {
+  width: 46%;
+}
+.exam-form-error {
+  margin-top: 12px;
+  font-size: 14px;
+  color: var(--danger);
+}
+.exam-settings .exam-field {
+  max-width: 360px;
+}
+.exam-settings-actions {
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  margin-top: 18px;
+}
+.exam-settings-actions span {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--correct);
+  font-size: 13px;
+}
+.home-exam-date {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  width: 100%;
+  gap: 6px;
+  margin: 0 0 16px;
+  padding: 10px;
+  color: #156450;
+  background: #edf6f2;
+  border-radius: 8px;
+  font-size: 13px;
+}
+.home-exam-date time {
+  margin-left: auto;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 700px) {
+  .study-setup {
+    display: block;
+    padding: 0;
+    background: white;
+  }
+  .study-setup-sheet {
+    display: block;
+    box-shadow: none;
+    border-radius: 0;
+  }
+  .study-setup-art {
+    padding: calc(env(safe-area-inset-top) + 22px)
+      max(22px, env(safe-area-inset-right)) 22px
+      max(22px, env(safe-area-inset-left));
+    background-size:
+      min(92%, 500px) auto,
+      cover;
+  }
+  .study-setup-count {
+    margin-top: 23px;
+    font-size: 26px;
+    min-height: 60px;
+  }
+  .study-setup-count > span {
+    font-size: 16px;
+  }
+  .study-setup-count .exam-countdown strong {
+    font-size: 27px;
+  }
+  .study-setup-content {
+    padding: 26px max(22px, env(safe-area-inset-right))
+      max(16px, env(safe-area-inset-bottom))
+      max(22px, env(safe-area-inset-left));
+  }
+  .study-setup-content h1 {
+    margin-top: 14px;
+    font-size: 24px;
+  }
+  .study-setup-actions {
+    margin-top: 24px;
+  }
+}
+@media (max-width: 700px) and (min-height: 690px) {
+  .study-setup-art {
+    padding-top: calc(32px + env(safe-area-inset-top));
+    padding-bottom: 40px;
+  }
+  .study-setup-count {
+    margin-top: 42px;
+    font-size: 29px;
+    min-height: 70px;
+  }
+  .study-setup-content {
+    padding-top: 42px;
+  }
+  .study-setup-content h1 {
+    margin-block: 23px 12px;
+    font-size: 27px;
+  }
+  .study-setup-actions {
+    flex-direction: column-reverse;
+    margin-top: 34px;
+  }
+  .study-setup-actions .study-next,
+  .study-setup-actions button {
+    width: 100%;
+    height: 48px;
+  }
+  .study-setup-actions button:first-child {
+    margin-left: 0;
+  }
+}
+@media (max-width: 700px) and (max-height: 640px) {
+  .study-setup-art {
+    padding-block: calc(12px + env(safe-area-inset-top)) 12px;
+  }
+  .study-setup-count {
+    margin-top: 10px;
+    font-size: 20px;
+    min-height: 50px;
+  }
+  .study-setup-count > span {
+    font-size: 14px;
+  }
+  .study-setup-content {
+    padding-top: 16px;
+  }
+  .study-setup-content h1 {
+    margin-block: 10px 6px;
+  }
+  .study-setup-content form > p {
+    margin-bottom: 14px;
+  }
+  .study-setup-actions {
+    margin-top: 16px;
+  }
+}

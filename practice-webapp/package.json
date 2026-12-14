@@ -1,6 +1,6 @@
 {
   "name": "sgcc-entry-exam",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -19,6 +19,7 @@
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "express": "^5.2.1",
+    "jose": "^6.3.1",
     "katex": "^0.19.0",
     "lucide-react": "^1.54.0",
     "radix-ui": "^1.8.1",

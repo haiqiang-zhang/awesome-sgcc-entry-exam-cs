@@ -2,15 +2,53 @@
   position: fixed;
   inset: 0;
   z-index: 1301;
-  display: grid;
-  place-items: center;
-  min-height: 100vh;
-  min-height: 100dvh;
-  margin: 0;
-  background: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  font:
+    14px/1.4 system-ui,
+    "PingFang SC",
+    "Microsoft YaHei",
+    sans-serif;
+  color: #63716d;
+  background: #fff;
 }
 .launch-screen__logo {
+  width: 68px;
+  height: 68px;
+}
+.launch-screen strong {
+  margin: 12px 0 8px;
+  font-size: 24px;
+  font-weight: 600;
+  color: #182b25;
+}
+.launch-screen__bar {
+  width: 176px;
+  height: 4px;
+  margin-top: 22px;
+  border-radius: 4px;
+  overflow: hidden;
+  background: #e1eee9;
+}
+.launch-screen__bar::before {
   display: block;
-  width: 72px;
-  height: 72px;
+  content: "";
+  width: 40%;
+  height: 100%;
+  background: #156450;
+  border-radius: inherit;
+  animation: sgcc-loading 1.3s ease-in-out infinite alternate;
+}
+@keyframes sgcc-loading {
+  to {
+    transform: translateX(150%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .launch-screen__bar::before {
+    animation: none;
+    transform: translateX(75%);
+  }
 }

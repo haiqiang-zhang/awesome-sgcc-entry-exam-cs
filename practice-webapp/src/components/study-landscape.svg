@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-348 0 696 218" fill="none">
+  <defs>
+    <linearGradient id="ridge" x2="0" y2="1">
+      <stop stop-color="#a6d4c3"/>
+      <stop offset="1" stop-color="#d2e8df"/>
+    </linearGradient>
+    <linearGradient id="wires" gradientUnits="userSpaceOnUse" x1="-6" x2="52">
+      <stop stop-color="#468b79" stop-opacity="0"/>
+      <stop offset="1" stop-color="#468b79"/>
+    </linearGradient>
+    <g id="pylon" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round">
+      <path d="M-23 144 -5 58 -4 8 0 0 4 8 5 58 23 144M-12 144 -3 107H3L12 144M-6 65H6M-13 95H13" stroke-width="2.5"/>
+      <path d="M-4 10 4 26 -5 47 6 65 -10 82 14 99 -18 120 -12 140 -22 139M4 10 -4 26 5 47 -6 65 10 82 -14 99 18 120 12 140 22 139M-14 98 -3 107M14 98 3 107"/>
+      <path d="M-4 13 -24 24H24L4 13M-5 31 -31 44H31L5 31M-6 51 -38 64H38L6 51" stroke-width="2.4"/>
+      <path d="M-15 24 -9 16 -4 24M15 24 9 16 4 24M-20 44 -14 35 -5 44M20 44 14 35 5 44M-25 64 -18 56 -6 64M25 64 18 56 6 64M-22 25V32M22 25V32M-29 45V52M29 45V52M-36 65V72M36 65V72" stroke-width="1.5"/>
+    </g>
+  </defs>
+  <circle cx="246" cy="99" r="79" fill="#fff8de"/>
+  <g stroke="#73ae9e" stroke-width="1.6" stroke-linecap="round">
+    <path d="M91 50q5-1 9 5 1-6 7-7m-39 14q4 0 6 4 2-5 6-5m34-27q4 0 6 4 2-5 6-5"/>
+  </g>
+  <path d="M-220 218C-85 207 -49 124 1 124Q34 120 68 132T145 126Q206 91 271 116Q319 133 348 105V218Z" fill="url(#ridge)"/>
+  <path d="M-130 218C-91 193 -44 122 1 135Q37 148 90 142T200 153Q307 109 348 130V218Z" fill="#7abfa8"/>
+  <use href="#pylon" transform="translate(95 87) scale(.54)" color="#428c79"/>
+  <g stroke="url(#wires)" stroke-width="1.2">
+    <path d="M-5 91Q53 121 83 104Q148 147 211 52M-5 104Q45 130 79 115Q150 163 204 72M-5 121Q43 140 75 126Q143 173 197 92"/>
+    <path d="M107 104Q197 150 255 52Q302 81 358 35M111 115Q197 162 262 72Q309 95 358 55M115 126Q207 176 269 92Q318 110 358 77"/>
+  </g>
+  <use href="#pylon" transform="translate(233 20)" color="#286f60"/>
+  <path d="M-117 218C-46 204 0 135 145 163Q186 174 222 155Q284 122 348 141V218Z" fill="#44967d"/>
+  <path d="M-71 218Q71 168 147 178T291 169Q317 158 348 160V218Z" fill="#26785f"/>
+  <path d="M-29 218Q56 180 113 191T222 212Q261 212 348 185V218Z" fill="#14644e"/>
+</svg>

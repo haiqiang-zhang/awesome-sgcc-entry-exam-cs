@@ -14,6 +14,7 @@ try {
     dataDir,
     editableContentDir,
     overlayContent: true,
+    nativePlatform: "android",
     codexExecutable: "",
   });
   service.repo.catalog();

@@ -59,6 +59,8 @@ export function RecommendationSettings({
   changed?: () => void;
 }) {
   const resource = useResource(api.recommendationPreferences);
+  const assistant = useResource(api.health, [], { domains: ["settings"] });
+  const cli = import.meta.env.MODE !== "native" && assistant.data?.assistantMode === "cli";
   const [draft, setDraft] =
     useState<RecommendationPreferences>(emptyPreferences);
   const [persisted, setPersisted] =
@@ -348,8 +350,10 @@ export function RecommendationSettings({
                 control={<Radio size="small" />}
                 label={
                   <span>
-                    <strong>Codex 推荐</strong>
-                    <small>不可用时自动直接推荐。</small>
+                    <strong>{cli ? "Codex CLI 推荐" : "ChatGPT 推荐"}</strong>
+                    <small>{assistant.data?.codexAvailable
+                      ? cli ? "由服务器上的 Codex 选题。" : "将候选题和章节统计发给 ChatGPT，使用你的套餐额度。"
+                      : "请先在设置中连接学习助手。未连接时按学习记录选题。"}</small>
                   </span>
                 }
               />

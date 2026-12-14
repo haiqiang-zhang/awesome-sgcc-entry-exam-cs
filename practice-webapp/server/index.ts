@@ -9,6 +9,7 @@ const service = createApp({
   contentDir: process.env.STUDY_CONTENT_DIR,
   editableContentDir: process.env.STUDY_EDITABLE_CONTENT_DIR,
   watchContent: true,
+  codexExecutable: process.env.STUDY_CODEX_EXECUTABLE ?? "codex",
 });
 // Prepare immutable content before accepting traffic, including the first visit.
 service.repo.catalog();

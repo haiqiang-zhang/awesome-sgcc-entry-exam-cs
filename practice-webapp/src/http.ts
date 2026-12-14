@@ -50,7 +50,7 @@ export async function request<T>(
   } = options;
   const writing = !!init.method && init.method !== "GET";
   const domain = writing ? mutationDomain(path) : undefined;
-  if (globalThis.navigator?.onLine === false && writing) {
+  if (import.meta.env?.MODE !== "native" && globalThis.navigator?.onLine === false && writing) {
     throw new Error("当前离线，请联网后重试；答案尚未提交。");
   }
   if (domain) invalidateReads(true, domain, false);

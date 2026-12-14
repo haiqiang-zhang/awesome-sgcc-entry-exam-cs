@@ -22,6 +22,8 @@ import {
   type AttemptInput,
   type QuestionFilters,
 } from "./repository.ts";
+import { ChatGPTSession } from "./chatgpt-session.ts";
+import { readStudyPlan, saveStudyPlan } from "./study-plan.ts";
 import { CodexService } from "./codex-service.ts";
 import { HttpError, objectBody } from "./errors.ts";
 import {
@@ -41,7 +43,8 @@ import type {
 const loopbackAddress = (ip: string | undefined): boolean =>
   ip === "127.0.0.1" || ip === "::1" || ip === "::ffff:127.0.0.1";
 export function isLoopback(req: Request): boolean {
-  if (!loopbackAddress(req.socket.remoteAddress)) return false;
+  if (!loopbackAddress(req.socket.remoteAddress) ||
+    !["127.0.0.1", "localhost", "[::1]"].includes(req.hostname)) return false;
   const forwarded = req.get("x-forwarded-for");
   return (
     !forwarded || forwarded.split(",").every((ip) => loopbackAddress(ip.trim()))
@@ -51,7 +54,7 @@ const localOnly = (req: Request): void => {
   if (!isLoopback(req))
     throw new HttpError(
       403,
-      "手机或远程设备请使用“复制交互指令”，在本机终端与 Codex 交互。",
+      "请从本机或通过 SSH 端口转发访问此功能。",
     );
 };
 const scalar = (value: unknown, name: string): string | undefined => {
@@ -107,6 +110,7 @@ export interface AppOptions {
   databasePath?: string;
   db?: DatabaseSync;
   importBank?: boolean;
+  nativePlatform?: "android" | "desktop";
   codexExecutable?: string;
   obsidianSocketPath?: string;
 }
@@ -142,11 +146,18 @@ export function createApp(options: AppOptions = {}) {
   if (options.watchContent) {
     questionEditor.watchDisk();
   }
-  const codex = new CodexService(
+  const native = Boolean(options.nativePlatform);
+  const configured = process.env.STUDY_CODEX_EXECUTABLE;
+  const executable = native ? "" : options.codexExecutable ?? configured;
+  const session = new ChatGPTSession(dataDir, native,
+    executable && (configured || executable !== "codex") ? "cli" : "chatgpt", () => codex.reset());
+  const codex: CodexService = new CodexService(
     repo,
     root,
     dataDir,
-    options.codexExecutable ?? process.env.STUDY_CODEX_EXECUTABLE,
+    executable,
+    undefined,
+    session,
   );
   repairPaperRoundLabels(repo);
   const rounds = new PracticeRoundService(repo, practiceRoundSources);
@@ -278,6 +289,7 @@ export function createApp(options: AppOptions = {}) {
       status: "ok",
       codexAvailable: codex.available && isLoopback(req),
       codexInstalled: codex.installed,
+      assistantMode: session.mode,
       local: isLoopback(req),
       questions: repo.activeQuestionCount(),
     }),
@@ -681,6 +693,8 @@ export function createApp(options: AppOptions = {}) {
   app.put("/api/recitation-preferences", (req, res) =>
     res.json(saveRecitationPreferences(repo, req.body)),
   );
+  app.get("/api/settings/study-plan", (_req, res) => res.json(readStudyPlan(db)));
+  app.put("/api/settings/study-plan", (req, res) => res.json(saveStudyPlan(db, req.body)));
   app.get("/api/settings", (_req, res) => res.json(repo.settings()));
   app.patch("/api/settings", (req, res) => {
     const body = objectBody(req.body);
@@ -747,6 +761,32 @@ export function createApp(options: AppOptions = {}) {
       next(error);
     }
   });
+  const accountStatus = (req: Request) => isLoopback(req)
+    ? { ...session.status(), local: true, cliAvailable: codex.cliAvailable, cliInstalled: codex.installed }
+    : { local: false, mode: session.mode, accounts: [], connected: false, native: false,
+      authorizing: false, welcome: false, cliAvailable: false, cliInstalled: false };
+  app.get("/api/codex/account", (req, res) => res.json(accountStatus(req)));
+  app.post("/api/codex/account", async (req, res) => {
+    localOnly(req);
+    const body = objectBody(req.body);
+    let authorizationUrl: string | undefined;
+    switch (body.action) {
+      case "login":
+        ensureFields(body, ["action", "account"]);
+        authorizationUrl = await session.start(scalar(body.account, "账号"));
+        break;
+      case "mode":
+        ensureFields(body, ["action", "mode"]);
+        if (body.mode !== "chatgpt" && body.mode !== "cli") throw new HttpError(400, "请选择连接方式");
+        session.select(body.mode);
+        break;
+      case "cancel": session.cancel(); break;
+      case "logout": await session.logout(); break;
+      case "acknowledge": session.acknowledge(); break;
+      default: throw new HttpError(400, "未知账号操作");
+    }
+    res.json({ ...accountStatus(req), authorizationUrl });
+  });
   app.post("/api/codex/jobs", (req, res) => {
     localOnly(req);
     const body = objectBody(req.body);
@@ -765,6 +805,8 @@ export function createApp(options: AppOptions = {}) {
     res.json(repo.job(questionId(req)));
   });
   app.post("/api/codex/handoff", (req, res) => {
+    localOnly(req);
+    if (session.mode !== "cli") throw new HttpError(403, "此功能仅用于 Codex CLI");
     const body = objectBody(req.body);
     ensureFields(body, ["questionId", "kind"]);
     if (
@@ -843,6 +885,7 @@ export function createApp(options: AppOptions = {}) {
     questionEditor,
     close: () => {
       questionEditor.close();
+      session.close();
       codex.stop();
       if (db.isOpen) db.close();
     },

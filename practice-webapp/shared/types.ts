@@ -288,3 +288,28 @@ export interface CodexJob {
   output: string;
   error?: string;
 }
+
+export interface StudyPlan {
+  examDate: string;
+  onboardingComplete: boolean;
+}
+
+export type AssistantMode = "cli" | "chatgpt";
+export type AssistantAction =
+  | { action: "mode"; mode: AssistantMode }
+  | { action: "login"; account?: string }
+  | { action: "cancel" | "logout" | "acknowledge" };
+
+export interface AssistantStatus {
+  mode: AssistantMode;
+  native: boolean;
+  local: boolean;
+  cliAvailable: boolean;
+  cliInstalled: boolean;
+  connected: boolean;
+  accounts: { id: string; label: string }[];
+  active?: string;
+  authorizing: boolean;
+  welcome: boolean;
+  error?: string;
+}

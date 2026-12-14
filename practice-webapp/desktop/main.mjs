@@ -1,5 +1,5 @@
 import { app, BrowserWindow, dialog, Menu, session, shell } from "electron";
-import { mkdir } from "node:fs/promises";
+import { mkdir, readFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import { basename, isAbsolute, join } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -31,10 +31,29 @@ let profile;
 let phase = "running";
 const dataDir = join(app.getPath("userData"), "study");
 const resources = app.isPackaged ? process.resourcesPath : import.meta.dirname;
+const root = join(import.meta.dirname, "site");
+
+// Draw the loading screen before importing the server or indexing the bank.
+// It needs no local server, injected scripts, or access to file: URLs.
+async function loadingPage() {
+  const [styles, logo] = await Promise.all([
+    readFile(join(root, "dist", "launch.css"), "utf8"),
+    readFile(join(root, "dist", "grid-logo.svg"), "base64"),
+  ]);
+  const html = `<!doctype html><html lang="zh-CN"><meta charset="utf-8">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'">
+    <title>SGCC 刷题</title><style>${styles}</style>
+    <div class="launch-screen" role="status">
+      <img class="launch-screen__logo" alt="" src="data:image/svg+xml;base64,${logo}">
+      <strong>SGCC 刷题</strong><span>正在加载本地题库…</span>
+      <div class="launch-screen__bar" aria-hidden="true"></div>
+    </div></html>`;
+  return "data:text/html;charset=utf-8," + encodeURIComponent(html);
+}
 
 function accepts(url) {
   try {
-    return new URL(url).origin === local.origin;
+    return new URL(url).origin === local?.origin;
   } catch {
     return false;
   }
@@ -47,7 +66,9 @@ function openLink(url) {
       ["https:", "http:"].includes(parsed.protocol) &&
       !["127.0.0.1", "localhost", "[::1]"].includes(parsed.hostname)
     ) {
-      void shell.openExternal(parsed.href).catch(console.error);
+      void shell.openExternal(parsed.href).catch(() => {
+        dialog.showErrorBox("无法打开浏览器", "请检查默认浏览器设置后重试。");
+      });
     }
   } catch {
     /* Ignore malformed and unsupported links. */
@@ -63,7 +84,7 @@ async function makeWindow() {
     minWidth: 800,
     minHeight: 600,
     show: false,
-    backgroundColor: "#f1f5ef",
+    backgroundColor: "#ffffff",
     icon: join(resources, "icon.png"),
     webPreferences: {
       session: profile,
@@ -79,42 +100,32 @@ async function makeWindow() {
   });
   if (!smoke) win.once("ready-to-show", () => win.show());
   win.webContents.on("will-navigate", (event) => {
-    if (!accepts(event.url)) {
-      event.preventDefault();
-      openLink(event.url);
-    }
+    if (accepts(event.url)) return;
+    event.preventDefault();
+    openLink(event.url);
   });
   win.webContents.on("will-frame-navigate", (event) => {
     if (!event.isMainFrame && !accepts(event.url)) event.preventDefault();
   });
   win.webContents.on("will-redirect", (event) => {
-    if (!accepts(event.url)) event.preventDefault();
+    if (accepts(event.url)) return;
+    event.preventDefault();
+    if (
+      event.isMainFrame &&
+      event.url.startsWith("https://auth.openai.com/api/accounts/authorize?")
+    )
+      openLink(event.url);
   });
   win.webContents.setWindowOpenHandler(({ url }) => {
     if (accepts(url)) void win.loadURL(url).catch(console.error);
     else openLink(url);
     return { action: "deny" };
   });
-  await win.loadURL(local.origin);
+  await win.loadURL(local?.origin ?? (await loadingPage()));
   return win;
 }
 
 async function boot() {
-  const root = join(import.meta.dirname, "site");
-  const editableContentDir = join(dataDir, "content");
-  await mkdir(join(editableContentDir, "questions"), { recursive: true });
-  const { createApp } = await import(
-    pathToFileURL(join(root, "server.mjs")).href
-  );
-  service = createApp({
-    root,
-    dataDir,
-    editableContentDir,
-    overlayContent: true,
-  });
-  service.repo.catalog();
-  // Stable origin preserves WebApp preferences stored in localStorage.
-  local = await startLocalServer(service.app, smoke ? 0 : 4319);
   profile = session.fromPartition("persist:sgcc-desktop");
   profile.setPermissionCheckHandler(() => false);
   profile.setPermissionRequestHandler((_contents, _permission, done) =>
@@ -171,6 +182,26 @@ async function boot() {
     ]),
   );
   const win = await makeWindow();
+  const editableContentDir = join(dataDir, "content");
+  await mkdir(join(editableContentDir, "questions"), { recursive: true });
+  const { createApp } = await import(
+    pathToFileURL(join(root, "server.mjs")).href
+  );
+  if (phase !== "running") return;
+  service = createApp({
+    root,
+    dataDir,
+    editableContentDir,
+    overlayContent: true,
+    nativePlatform: "desktop",
+    codexExecutable: "",
+  });
+  service.repo.catalog();
+  // Stable origin preserves WebApp preferences stored in localStorage.
+  local = await startLocalServer(service.app, smoke ? 0 : 4319);
+  if (win.isDestroyed()) return;
+  await win.loadURL(local.origin);
+  win.webContents.navigationHistory.clear(); // Never go back to the splash.
   if (smoke) {
     const blocked = await fetch(local.origin + "/api/health");
     const restart = process.env.SGCC_DESKTOP_SMOKE_RESTART === "1";
@@ -182,6 +213,25 @@ async function boot() {
       };
       const health = await request("/api/health");
       await request("/api/catalog");
+      const waitFor = async (selector) => {
+        const until = Date.now() + 30000;
+        while (Date.now() < until) {
+          const element = document.querySelector(selector);
+          if (element && !element.disabled) return element;
+          await new Promise(resolve => setTimeout(resolve, 100));
+        }
+        throw new Error("Missing " + selector);
+      };
+      if (!${restart}) {
+        const date = await waitFor('input[type="date"]');
+        // Trigger the change through the controlled React input.
+        const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set;
+        setValue.call(date, "2099-12-31");
+        date.dispatchEvent(new Event("input", { bubbles: true }));
+        (await waitFor('[data-testid="save-exam"]')).click();
+        (await waitFor('[data-testid="skip-assistant"]')).click();
+      }
+      await waitFor('.app-shell .exam-countdown[data-date="2099-12-31"]');
       const listed = await request("/api/questions?pageSize=1");
       const id = encodeURIComponent((listed.items ?? listed.questions)[0].id);
       const path = "/api/questions/" + id;

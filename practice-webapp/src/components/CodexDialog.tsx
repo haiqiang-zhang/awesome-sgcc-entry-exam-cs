@@ -1,3 +1,4 @@
+import { AssistantSetup, ManageUsage } from "./AssistantSetup";
 import { Markdown } from "./Markdown";
 import { useEffect, useState } from "react";
 import {
@@ -31,8 +32,12 @@ export function CodexDialog({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [copied, setCopied] = useState(false);
-  const health = useResource(api.health);
+  const health = useResource(api.health, [], { domains: ["settings"] });
+  const cli =
+    import.meta.env.MODE !== "native" && health.data?.assistantMode === "cli";
+  const assistant = cli ? "Codex CLI" : "ChatGPT";
   useEffect(() => {
+    if (!cli || !health.data?.local) return;
     let active = true;
     api
       .handoff(questionId, kind)
@@ -45,7 +50,7 @@ export function CodexDialog({
     return () => {
       active = false;
     };
-  }, [questionId, kind]);
+  }, [questionId, kind, cli, health.data?.local]);
   useEffect(() => {
     if (!job || job.status !== "running") return;
     let active = true;
@@ -113,7 +118,19 @@ export function CodexDialog({
         ) : (
           <>
             <p className="muted">
-              题干、选项、答案与作答记录会一起提供给 Codex。
+              {cli ? (
+                "讲解时会把题目文字、参考答案、解析和你的问题提供给服务器上的 Codex CLI。"
+              ) : (
+                <>
+                  讲解时会把题目文字、参考答案、解析和你的问题发给 ChatGPT。
+                  {health.data?.codexAvailable && (
+                    <>
+                      使用 ChatGPT 套餐额度。
+                      <ManageUsage />
+                    </>
+                  )}
+                </>
+              )}
             </p>
             <TextField
               fullWidth
@@ -135,17 +152,19 @@ export function CodexDialog({
                 ) : (
                   <Send size={16} />
                 )}
-                请 Codex 讲解
+                请 {assistant} 讲解
               </Button>
+            ) : health.loading ? (
+              <CircularProgress size={18} />
             ) : (
-              <Alert severity="info" sx={{ my: 2 }}>
-                Codex 暂未连接，可以复制上下文，在 Codex 中继续对话。
-              </Alert>
+              <div className="my-4">
+                <AssistantSetup />
+              </div>
             )}
             {job && (
               <div className="codex-output">
                 <div className="eyebrow">
-                  CODEX ·{" "}
+                  {assistant}{" "}
                   {job.status === "running"
                     ? "正在生成讲解"
                     : job.status === "completed"
@@ -155,50 +174,56 @@ export function CodexDialog({
                 {job.output ? (
                   <Markdown>{job.output}</Markdown>
                 ) : job.status === "running" ? (
-                  <p className="muted">正在调用服务器 Codex，请稍候…</p>
+                  <p className="muted">正在生成讲解…</p>
                 ) : null}
                 {job.error && <Alert severity="error">{job.error}</Alert>}
               </div>
             )}
           </>
         )}
-        <details className="handoff-details" open={kind === "yanki"}>
-          <summary>
-            <Terminal size={16} />
-            完整上下文与服务器命令
-          </summary>
-          {handoff ? (
-            <>
-              <TextField
-                fullWidth
-                multiline
-                minRows={6}
-                maxRows={14}
-                value={handoff.prompt}
-                slotProps={{ input: { readOnly: true } }}
-                sx={{ mt: 2 }}
-              />
-              <p className="muted">也可以在已配置 Codex 的服务器终端中运行：</p>
-              <pre className="command-block">{handoff.command}</pre>
-            </>
-          ) : error ? (
-            <p className="muted">
-              暂时无法生成交接内容。请根据上方提示检查设置后重试。
-            </p>
-          ) : (
-            <CircularProgress size={22} />
-          )}
-        </details>
+        {cli && health.data?.local && (
+          <details className="handoff-details" open={kind === "yanki"}>
+            <summary>
+              <Terminal size={16} />
+              完整上下文与服务器命令
+            </summary>
+            {handoff ? (
+              <>
+                <TextField
+                  fullWidth
+                  multiline
+                  minRows={6}
+                  maxRows={14}
+                  value={handoff.prompt}
+                  slotProps={{ input: { readOnly: true } }}
+                  sx={{ mt: 2 }}
+                />
+                <p className="muted">
+                  也可以在已配置 Codex 的服务器终端中运行：
+                </p>
+                <pre className="command-block">{handoff.command}</pre>
+              </>
+            ) : error ? (
+              <p className="muted">
+                暂时无法生成交接内容。请根据上方提示检查设置后重试。
+              </p>
+            ) : (
+              <CircularProgress size={22} />
+            )}
+          </details>
+        )}
       </DialogContent>
       <DialogActions>
         <Button variant="ghost" onClick={close}>
           关闭
         </Button>
-        <Button variant="default" onClick={copy} disabled={!handoff}>
-          {copied ? <Check size={16} /> : <Copy size={16} />}
+        {cli && health.data?.local && (
+          <Button variant="default" onClick={copy} disabled={!handoff}>
+            {copied ? <Check size={16} /> : <Copy size={16} />}
 
-          {copied ? "已复制" : "复制到 Codex"}
-        </Button>
+            {copied ? "已复制" : "复制到 Codex"}
+          </Button>
+        )}
       </DialogActions>
     </Dialog>
   );

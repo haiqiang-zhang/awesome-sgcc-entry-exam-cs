@@ -248,6 +248,8 @@ export function Practice({
   const [staleQuestion, setStaleQuestion] = useState(false);
   const [notice, setNotice] = useState("");
   const [historyOpen, setHistoryOpen] = useState(false);
+  const assistant = useResource(api.health, [], { domains: ["settings"] });
+  const cli = import.meta.env.MODE !== "native" && assistant.data?.assistantMode === "cli";
   const [codex, setCodex] = useState<"explain" | "yanki">();
   const [obsidianOpen, setObsidianOpen] = useState(false);
   const [editorOpen, setEditorOpen] = useState(false);
@@ -1296,8 +1298,7 @@ export function Practice({
                 </p>
                 {result.correct === null && (
                   <p className="muted">
-                    此记录不计入正确率或错题。可结合原答案资料或 Codex
-                    辅助核对。
+                    此记录不计入正确率或错题。可以参考题目讲解辅助核对。
                   </p>
                 )}
                 {paperReference}
@@ -1313,7 +1314,7 @@ export function Practice({
                 )}
               </div>
             )}
-            {state.attempts > 0 && (
+            {import.meta.env.MODE !== "native" && state.attempts > 0 && (
               <div className="obsidian-practice-action">
                 <Button
                   variant="outline"
@@ -1414,15 +1415,15 @@ export function Practice({
                 onClick={() => setCodex("explain")}
                 className="w-full"
               >
-                <Sparkles size={16} />问 Codex
+                <Sparkles size={16} />{cli ? "问 Codex" : "问 ChatGPT"}
               </Button>
-              <Button
+              {cli && assistant.data?.local && <Button
                 variant="outline"
                 onClick={() => setCodex("yanki")}
                 className="w-full mt-2"
               >
                 制作 Yanki 卡片
-              </Button>
+              </Button>}
             </Panel>
             <Panel title="我的笔记" action={<FileText size={17} />}>
               <Textarea

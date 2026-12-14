@@ -43,6 +43,7 @@ import { PageBoundary } from "./components/PageBoundary";
 import { PageHeaderSlot } from "./components/PageHeaderContent";
 import { usePracticeRecommendations } from "./components/PracticeRecommendations";
 import { StudyDate } from "./components/StudyDate";
+import { StudySetup } from "./components/StudySetup";
 import "./components/Sidebar.css";
 import { LaunchScreen } from "./pwa/LaunchScreen";
 import { PwaUpdateNotice, usePwa } from "./pwa/PwaProvider";
@@ -98,6 +99,14 @@ const mobileDestinations: NavigationItem[] = [
 const sidebarPreference = "sgcc.sidebar.collapsed";
 
 export default function App() {
+  return (
+    <StudySetup>
+      <StudyApp />
+    </StudySetup>
+  );
+}
+
+function StudyApp() {
   const location = useRoute();
   const examReader =
     location.route === "exams" && Boolean(location.params.get("run"));
@@ -347,6 +356,7 @@ function AppShell({
                 hint={route === "practice" ? "可在答完本题后刷新" : undefined}
               />
             )}
+            {isMobile && route === "overview" && <StudyDate mobileHome />}
             <PageBoundary route={route}>
               <Suspense fallback={<Loading />}>
                 {catalog.error || !catalog.data ? (
@@ -428,7 +438,7 @@ function AppShell({
             </PageBoundary>
             <footer className="page-footer">
               <span>SGCC Entry Exam 学习平台</span>
-              <span>学习记录保存在服务器</span>
+              <span>{import.meta.env.MODE === "native" ? "学习记录保存在本机" : "学习记录保存在服务器"}</span>
             </footer>
           </div>
         </PageHeaderSlot.Provider>

@@ -1,10 +1,13 @@
 package io.github.haiqiangzhang.sgccpractice;
 
 import android.app.Activity;
+import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.Intent;
+import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.graphics.Insets;
+import android.graphics.Typeface;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -19,6 +22,9 @@ import android.webkit.WebResourceResponse;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
 import java.io.InputStream;
@@ -40,7 +46,9 @@ public final class MainActivity extends Activity {
     private static CompletableFuture<JSONObject> startup;
     private FrameLayout content;
     private WebView web;
+    private LinearLayout loading;
     private TextView message;
+    private ProgressBar progress;
     private static final int BACKUP = 10, EXPORT = 11;
 
     private static void removeTree(File dir) throws IOException {
@@ -102,6 +110,45 @@ public final class MainActivity extends Activity {
         }
     }
 
+    private int dp(int value) {
+        return Math.round(value * getResources().getDisplayMetrics().density);
+    }
+
+    private void showLoading() {
+        loading = new LinearLayout(this);
+        loading.setOrientation(LinearLayout.VERTICAL);
+        loading.setGravity(Gravity.CENTER);
+        loading.setBackgroundColor(Color.WHITE);
+        loading.setPadding(dp(24), 0, dp(24), 0);
+        ImageView logo = new ImageView(this);
+        logo.setImageResource(getApplicationInfo().icon);
+        // The square app icon has white padding around the 56 dp mark.
+        loading.addView(logo, dp(104), dp(104));
+        TextView title = new TextView(this);
+        title.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        title.setTextSize(24);
+        title.setTextColor(Color.rgb(23, 37, 33));
+        title.setText("SGCC 刷题");
+        loading.addView(title);
+        message = new TextView(this);
+        message.setGravity(Gravity.CENTER);
+        message.setPadding(0, dp(8), 0, dp(16));
+        message.setTextSize(14);
+        message.setTextColor(Color.rgb(99, 113, 109));
+        message.setText("正在加载本地题库…");
+        loading.addView(message);
+        progress = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
+        progress.setIndeterminate(true);
+        progress.setIndeterminateTintList(ColorStateList.valueOf(Color.rgb(21, 100, 80)));
+        loading.addView(progress, dp(176), dp(12));
+        content.addView(loading);
+    }
+
+    private void showError(String reason) {
+        progress.setVisibility(View.GONE);
+        message.setText(reason);
+    }
+
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
         content = new FrameLayout(this);
@@ -117,10 +164,7 @@ public final class MainActivity extends Activity {
                 return WindowInsets.CONSUMED;
             });
         }
-        message = new TextView(this);
-        message.setGravity(Gravity.CENTER);
-        message.setText("正在加载本地题库，首次打开需要一点时间…");
-        content.addView(message);
+        showLoading();
         setContentView(content);
         if (startup == null) {
             startup = new CompletableFuture<>();
@@ -131,7 +175,7 @@ public final class MainActivity extends Activity {
             if (isDestroyed() || isFinishing()) return;
             if (error != null) {
                 Log.e("SGCC", "Startup failed", error);
-                message.setText("无法加载本地题库，请检查剩余存储空间并重启应用。");
+                showError("无法加载本地题库，请检查剩余存储空间并重启应用。");
                 return;
             }
             showSite(session.optString("origin"), session.optString("token"));
@@ -165,7 +209,23 @@ public final class MainActivity extends Activity {
                 return "http".equals(url.getScheme()) && origin.equals("http://" + url.getEncodedAuthority());
             }
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
-                return !local(request.getUrl());
+                Uri url = request.getUrl();
+                if (local(url)) return false;
+                // Authentication happens only in the system browser. Never pass
+                // the local WebView's cookie or an arbitrary external URL to it.
+                if (request.isForMainFrame() && (
+                        url.toString().startsWith("https://auth.openai.com/api/accounts/authorize?")
+                        || url.toString().equals("https://chatgpt.com/settings/usage"))) {
+                    try {
+                        startActivity(new Intent(Intent.ACTION_VIEW, url).addCategory(Intent.CATEGORY_BROWSABLE));
+                    } catch (ActivityNotFoundException error) {
+                        Toast.makeText(MainActivity.this, "未找到可用的浏览器", Toast.LENGTH_LONG).show();
+                    }
+                }
+                return true;
+            }
+            @Override public void onPageCommitVisible(WebView view, String url) {
+                content.removeView(loading);
             }
             @Override public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
                 if (local(request.getUrl())) return null;
@@ -186,11 +246,11 @@ public final class MainActivity extends Activity {
         cookies.setCookie(origin, "sgcc_session=" + token + "; HttpOnly; Path=/; SameSite=Strict", ok -> {
             if (isDestroyed() || isFinishing()) return;
             if (!ok) {
-                message.setText("无法建立本地会话，请重启应用。");
+                showError("无法建立本地会话，请重启应用。");
                 return;
             }
-            content.removeView(message);
-            content.addView(web);
+            // Keep the animated loader visible until the WebView can paint.
+            content.addView(web, 0);
             web.loadUrl(origin + "/");
         });
     }

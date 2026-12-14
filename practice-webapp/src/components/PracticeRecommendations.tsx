@@ -360,7 +360,7 @@ export function usePracticeRecommendations(
           <span className="accumulation-context">
             <span className="recommendation-card-kind">
               {cardKind} ·{" "}
-              {resource.data?.engine === "codex" ? "Codex" : "直接推荐"}
+              {resource.data?.engine === "codex" ? "AI 推荐" : "直接推荐"}
             </span>
             <strong>{recommendation.question.subject}</strong>
             <span className="recommendation-card-chapter">
@@ -465,7 +465,7 @@ export function usePracticeRecommendations(
               : activeWrong
                 ? "历史错题"
                 : recommendationLabel(chosen)}{" "}
-          · {active?.engine === "codex" ? "Codex 推荐" : "直接推荐"}
+          · {active?.engine === "codex" ? "AI 推荐" : "直接推荐"}
         </span>
       </div>
       <p className="recommendation-scope">
