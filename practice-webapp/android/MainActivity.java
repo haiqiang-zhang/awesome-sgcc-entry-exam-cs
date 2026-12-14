@@ -3,15 +3,22 @@ package io.github.haiqiangzhang.sgccpractice;
 import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
+import android.graphics.Color;
+import android.graphics.Insets;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.util.Log;
 import android.view.Gravity;
+import android.view.View;
+import android.view.WindowInsets;
+import android.view.WindowInsetsController;
 import android.webkit.CookieManager;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.widget.FrameLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 import java.io.InputStream;
@@ -31,6 +38,7 @@ public final class MainActivity extends Activity {
     private static native int startNode(String directory);
     // node::Start is supported once per process. Recreated activities reuse it.
     private static CompletableFuture<JSONObject> startup;
+    private FrameLayout content;
     private WebView web;
     private TextView message;
     private static final int BACKUP = 10, EXPORT = 11;
@@ -96,15 +104,24 @@ public final class MainActivity extends Activity {
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
-        getWindow().getDecorView().setOnApplyWindowInsetsListener((view, insets) -> {
-            view.setPadding(insets.getSystemWindowInsetLeft(), insets.getSystemWindowInsetTop(),
-                    insets.getSystemWindowInsetRight(), insets.getSystemWindowInsetBottom());
-            return insets.consumeSystemWindowInsets();
-        });
+        content = new FrameLayout(this);
+        content.setBackgroundColor(Color.WHITE);
+        if (Build.VERSION.SDK_INT >= 30) {
+            // Android 15 enforces edge-to-edge. Keep both screens inside the same
+            // safe area, without replacing the system decor's insets listener.
+            getWindow().setDecorFitsSystemWindows(false);
+            content.setOnApplyWindowInsetsListener((view, insets) -> {
+                Insets safe = insets.getInsets(WindowInsets.Type.systemBars()
+                        | WindowInsets.Type.displayCutout() | WindowInsets.Type.ime());
+                view.setPadding(safe.left, safe.top, safe.right, safe.bottom);
+                return WindowInsets.CONSUMED;
+            });
+        }
         message = new TextView(this);
         message.setGravity(Gravity.CENTER);
         message.setText("正在加载本地题库，首次打开需要一点时间…");
-        setContentView(message);
+        content.addView(message);
+        setContentView(content);
         if (startup == null) {
             startup = new CompletableFuture<>();
             Context context = getApplicationContext();
@@ -119,6 +136,22 @@ public final class MainActivity extends Activity {
             }
             showSite(session.optString("origin"), session.optString("token"));
         }));
+    }
+
+    @Override public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (!hasFocus) return;
+        if (Build.VERSION.SDK_INT >= 30) {
+            WindowInsetsController bars = getWindow().getInsetsController();
+            if (bars == null) return;
+            int light = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
+                    | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
+            bars.setSystemBarsAppearance(light, light);
+            bars.show(WindowInsets.Type.systemBars());
+        } else {
+            getWindow().getDecorView().setSystemUiVisibility(
+                    View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
+        }
     }
 
     private void showSite(String origin, String token) {
@@ -156,7 +189,8 @@ public final class MainActivity extends Activity {
                 message.setText("无法建立本地会话，请重启应用。");
                 return;
             }
-            setContentView(web);
+            content.removeView(message);
+            content.addView(web);
             web.loadUrl(origin + "/");
         });
     }

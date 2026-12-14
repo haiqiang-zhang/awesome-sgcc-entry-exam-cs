@@ -14,9 +14,10 @@ code=$(node -e '
 ' "$version")
 
 rm -rf "$work"
-mkdir -p "$work"/{assets,classes,dex,res/drawable-nodpi,res/xml}
+mkdir -p "$work"/{assets,classes,dex,res/drawable-nodpi,res/xml,res/values}
 cp ../desktop/app-build/icon.png "$work/res/drawable-nodpi/icon.png"
 cp network_security_config.xml "$work/res/xml/"
+cp styles.xml "$work/res/values/"
 (cd ../desktop/app-build/site && zip -q -r "$work/assets/site.zip" content dist server.mjs)
 zip -qj "$work/assets/site.zip" entry.mjs ../desktop/local-server.mjs
 

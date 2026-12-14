@@ -5,8 +5,10 @@ package=io.github.haiqiangzhang.sgccpractice
 adb install build/SGCC-*.apk
 adb shell svc wifi disable
 adb shell svc data disable
-for run in 1 2; do
+for mode in gestural threebutton; do
   adb shell am force-stop "$package"
+  adb shell cmd overlay enable-exclusive --category "com.android.internal.systemui.navbar.$mode"
+  sleep 2
   adb shell am start -W -n "$package/.MainActivity"
   for i in {1..60}; do
     sleep 3
@@ -14,7 +16,8 @@ for run in 1 2; do
     if adb shell uiautomator dump /sdcard/sgcc.xml >/dev/null 2>&1 &&
        adb exec-out cat /sdcard/sgcc.xml > build/screen.xml &&
        grep -Eq '继续练习|浏览题库|当前总进度|开始练习' build/screen.xml; then
-      echo "Offline launch $run passed"
+      node check-system-bars.mjs
+      echo "Offline launch and system bars passed ($mode)"
       continue 2
     fi
   done
