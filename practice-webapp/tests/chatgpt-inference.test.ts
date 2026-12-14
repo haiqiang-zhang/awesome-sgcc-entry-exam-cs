@@ -117,6 +117,7 @@ test("ChatGPT explanation uses the first visible model and sends only question d
   );
   const body = await calls[2].json();
   assert.equal(body.model, "first");
+  assert.equal(body.reasoning, undefined);
   assert.equal(body.stream, true);
   assert.equal(body.store, false);
   assert.equal(body.tools, undefined);
@@ -127,6 +128,77 @@ test("ChatGPT explanation uses the first visible model and sends only question d
   user.mode = "cli";
   assert.equal(service.available, false);
   assert.equal(service.cliAvailable, false);
+});
+
+test("explanations and recommendations use the chosen slug and provider-defined effort", async (t) => {
+  const { service, user, repo } = setup(t);
+  const selection = {
+    model: "new-model",
+    effort: "adaptive-plus" as string | null,
+  };
+  Object.assign(user, { selection });
+  const calls: { model: string; reasoning?: { effort: string } }[] = [];
+  const levels = ["none", "adaptive-plus"];
+  t.mock.method(globalThis, "fetch", async (url: string, init: RequestInit) => {
+    if (url.endsWith("/models"))
+      return Response.json({
+        models: [
+          { visibility: "list", slug: "first" },
+          {
+            visibility: "list",
+            slug: "new-model",
+            display_name: "New Model",
+            supported_reasoning_levels: levels.map((effort) => ({ effort })),
+          },
+        ],
+      });
+    calls.push(JSON.parse(String(init.body)));
+    return answer(JSON.stringify({ questionId: id, reason: "复习" }));
+  });
+  const explain = service.start(id, "讲解");
+  await t.waitFor(() => assert.equal(repo.job(explain.id).status, "completed"));
+  repo.saveRecommendationPreferences({
+    engine: "codex",
+    weights: [],
+    accumulation: [],
+  });
+  assert.equal((await service.recommend()).engine, "codex");
+  selection.effort = "none";
+  assert.equal((await service.recommend()).engine, "codex");
+  selection.effort = null;
+  assert.equal((await service.recommend()).engine, "codex");
+  assert.deepEqual(
+    calls.map((c) => [c.model, c.reasoning]),
+    [
+      ["new-model", { effort: "adaptive-plus" }],
+      ["new-model", { effort: "adaptive-plus" }],
+      ["new-model", { effort: "none" }],
+      ["new-model", undefined],
+    ],
+  );
+  levels.pop();
+  selection.effort = "adaptive-plus";
+  const stale = service.start(id, "再讲一次");
+  await t.waitFor(() => assert.equal(repo.job(stale.id).status, "failed"));
+  assert.match(repo.job(stale.id).error!, /推理强度/);
+  assert.equal(calls.length, 4);
+});
+
+test("a retired model never silently falls back to another model", async (t) => {
+  const selected = {
+    ...account(),
+    selection: { model: "retired", effort: null },
+  };
+  const urls: string[] = [];
+  t.mock.method(globalThis, "fetch", async (url: string) => {
+    urls.push(url);
+    return models();
+  });
+  await assert.rejects(
+    askChatGPT(selected, "", "", AbortSignal.timeout(2000)),
+    /模型已不可用/,
+  );
+  assert.deepEqual(urls, ["https://api.openai.com/v1/models"]);
 });
 
 test("recommendations require opt-in, reject unknown choices and clear the cache on reset", async (t) => {
@@ -170,6 +242,11 @@ test("partial output, provider diagnostics and transport errors never become ans
         'data: {"type":"error","code":"subscription_sharing_usage_limit_exceeded","message":"private"}\n\n',
       ),
     () => new Response("private", { status: 403 }),
+    () =>
+      Response.json(
+        { error: { param: "reasoning.effort", message: "private" } },
+        { status: 400 },
+      ),
     () => {
       throw new Error("private");
     },
@@ -177,7 +254,7 @@ test("partial output, provider diagnostics and transport errors never become ans
   t.mock.method(globalThis, "fetch", async (url: string) =>
     url.endsWith("/models") ? models() : responses.shift()!(),
   );
-  for (const expected of [/完整/, /完整/, /用量/, /权限/, /网络/]) {
+  for (const expected of [/完整/, /完整/, /用量/, /权限/, /推理强度/, /网络/]) {
     await assert.rejects(
       askChatGPT(account(), "", "", AbortSignal.timeout(2000)),
       (error: Error) => {

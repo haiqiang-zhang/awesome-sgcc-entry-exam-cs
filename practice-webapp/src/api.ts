@@ -49,6 +49,8 @@ import type {
   StudyPlan,
   AssistantAction,
   AssistantStatus,
+  ChatGPTCatalog,
+  ChatGPTSelection,
   Question,
   QuestionDetail,
   QuestionList,
@@ -95,6 +97,18 @@ export const api = {
     request<AssistantStatus & { authorizationUrl?: string }>("/codex/account", {
       method: "POST", body: JSON.stringify(action),
       timeoutMs: action.action === "logout" ? 35_000 : undefined,
+    }),
+  chatGPTModels: (signal: AbortSignal) =>
+    request<ChatGPTCatalog>("/codex/models", {
+      cache: "no-store",
+      signal,
+      timeoutMs: 35_000,
+    }),
+  saveChatGPTModel: (account: string, selection: ChatGPTSelection) =>
+    request<ChatGPTCatalog>("/codex/models", {
+      method: "POST",
+      body: JSON.stringify({ account, ...selection }),
+      timeoutMs: 35_000,
     }),
   recitationPrompt: (id: string, viewId: string, signal?: AbortSignal) =>
     request<{ review: boolean }>(`/questions/${encodeURIComponent(id)}/recitation`, {

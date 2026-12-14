@@ -297,6 +297,23 @@ export interface StudyPlan {
 }
 
 export type AssistantMode = "cli" | "chatgpt";
+export interface ChatGPTModel {
+  slug: string;
+  displayName: string;
+  efforts: string[];
+  defaultEffort?: string;
+}
+export interface ChatGPTSelection {
+  /** null follows the first visible model or the provider's default effort. */
+  model: string | null;
+  effort: string | null;
+}
+export interface ChatGPTCatalog {
+  account: string;
+  models: ChatGPTModel[];
+  selection: ChatGPTSelection;
+}
+
 export type AssistantAction =
   | { action: "mode"; mode: AssistantMode }
   | { action: "login"; account?: string }

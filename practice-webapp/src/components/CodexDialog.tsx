@@ -1,4 +1,5 @@
 import { AssistantSetup, ManageUsage } from "./AssistantSetup";
+import { ChatGPTModelPicker } from "./ChatGPTModelPicker";
 import { Markdown } from "./Markdown";
 import { useEffect, useState } from "react";
 import {
@@ -11,7 +12,14 @@ import {
   TextField,
 } from "@/components/controls";
 import { Button } from "@/components/ui/button";
-import { Check, Copy, Send, Sparkles, Terminal } from "lucide-react";
+import {
+  Check,
+  ChevronDown,
+  Copy,
+  Send,
+  Sparkles,
+  Terminal,
+} from "lucide-react";
 import type { CodexJob } from "../../shared/types";
 import { api, useResource } from "../api";
 
@@ -30,6 +38,8 @@ export function CodexDialog({
   );
   const [job, setJob] = useState<CodexJob>();
   const [busy, setBusy] = useState(false);
+  const [showModels, setShowModels] = useState(false);
+  const [modelSaving, setModelSaving] = useState(false);
   const [error, setError] = useState("");
   const [copied, setCopied] = useState(false);
   const health = useResource(api.health, [], { domains: ["settings"] });
@@ -95,7 +105,12 @@ export function CodexDialog({
     }
   };
   return (
-    <Dialog open onClose={close} fullWidth maxWidth="md">
+    <Dialog
+      open
+      onClose={modelSaving ? undefined : close}
+      fullWidth
+      maxWidth="md"
+    >
       <DialogTitle>
         <span className="dialog-heading">
           <Sparkles size={21} />
@@ -140,10 +155,39 @@ export function CodexDialog({
               value={message}
               onChange={(e) => setMessage(e.target.value)}
             />
+            {!cli && health.data?.local && health.data.codexAvailable && (
+              <div className="mt-3">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="-ml-3 text-muted-foreground"
+                  aria-expanded={showModels}
+                  disabled={modelSaving}
+                  onClick={() => setShowModels((open) => !open)}
+                >
+                  模型与推理强度
+                  <ChevronDown
+                    className={showModels ? "rotate-180" : undefined}
+                  />
+                </Button>
+                {showModels && (
+                  <ChatGPTModelPicker
+                    disabled={busy || job?.status === "running"}
+                    onSavingChange={setModelSaving}
+                  />
+                )}
+              </div>
+            )}
             {health.data?.codexAvailable ? (
               <Button
                 variant="default"
-                disabled={busy || job?.status === "running" || !message.trim()}
+                disabled={
+                  busy ||
+                  modelSaving ||
+                  job?.status === "running" ||
+                  !message.trim()
+                }
                 onClick={ask}
                 className="my-4"
               >
@@ -214,7 +258,7 @@ export function CodexDialog({
         )}
       </DialogContent>
       <DialogActions>
-        <Button variant="ghost" onClick={close}>
+        <Button variant="ghost" disabled={modelSaving} onClick={close}>
           关闭
         </Button>
         {cli && health.data?.local && (

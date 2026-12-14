@@ -767,6 +767,22 @@ export function createApp(options: AppOptions = {}) {
     : { local: false, mode: session.mode, accounts: [], connected: false, native: false,
       authorizing: false, welcome: false, cliAvailable: false, cliInstalled: false };
   app.get("/api/codex/account", (req, res) => res.json(accountStatus(req)));
+  app.get("/api/codex/models", async (req, res) => {
+    localOnly(req);
+    res.json(await session.modelCatalog());
+  });
+  app.post("/api/codex/models", async (req, res) => {
+    localOnly(req);
+    const body = objectBody(req.body);
+    ensureFields(body, ["account", "model", "effort"]);
+    const { account, model, effort } = body;
+    if (
+      typeof account !== "string" || !account ||
+      (model !== null && (typeof model !== "string" || !model.trim())) ||
+      (effort !== null && (typeof effort !== "string" || !effort.trim() || !model))
+    ) throw new HttpError(400, "请选择当前账号可用的模型和推理强度。");
+    res.json(await session.modelCatalog({ account, model, effort }));
+  });
   app.post("/api/codex/account", async (req, res) => {
     localOnly(req);
     const body = objectBody(req.body);

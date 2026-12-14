@@ -10,7 +10,12 @@ import {
 import { createServer, type Server, type ServerResponse } from "node:http";
 import { join } from "node:path";
 import { createRemoteJWKSet, jwtVerify, type JWTVerifyGetKey } from "jose";
-import type { AssistantMode } from "../shared/types.ts";
+import type {
+  AssistantMode,
+  ChatGPTCatalog,
+  ChatGPTSelection,
+} from "../shared/types.ts";
+import { listChatGPTModels, resolvePlanModel } from "./chatgpt-inference.ts";
 import { HttpError } from "./errors.ts";
 
 // Sign in with ChatGPT for open-source clients. Only the browser authorization
@@ -35,6 +40,7 @@ interface Tokens {
 }
 interface Account {
   id: string;
+  selection?: ChatGPTSelection;
   clientId: string;
   subject: string;
   email?: string;
@@ -106,6 +112,7 @@ export class ChatGPTSession {
   private store: Store;
   private pending?: Attempt;
   private readonly refreshing = new Map<string, Promise<string>>();
+  private catalogLifetime = new AbortController();
   private closed = false;
   private busy = false;
   private error?: string;
@@ -159,6 +166,45 @@ export class ChatGPTSession {
   get connected() {
     return Boolean(this.current?.tokens?.scopes.includes(planScope));
   }
+  get selection(): ChatGPTSelection {
+    const saved = this.current?.selection;
+    return { model: saved?.model ?? null, effort: saved?.effort ?? null };
+  }
+  private resetConnection() {
+    this.catalogLifetime.abort();
+    this.catalogLifetime = new AbortController();
+    this.reset();
+  }
+  async modelCatalog(
+    update?: ChatGPTSelection & { account: string },
+  ): Promise<ChatGPTCatalog> {
+    const current = this.current;
+    if (this.mode !== "chatgpt" || !current || !this.connected || this.closed)
+      throw new HttpError(403, "请先在设置中连接 ChatGPT Plan。");
+    if (this.busy || (update && update.account !== current.id))
+      throw new HttpError(409, "账号已切换，请重新加载模型列表。");
+    const previous = current.selection;
+    const signal = AbortSignal.any([
+      this.catalogLifetime.signal,
+      AbortSignal.timeout(25_000),
+    ]);
+    const models = await listChatGPTModels(this, signal);
+    if (signal.aborted || current !== this.current || !this.connected)
+      throw new HttpError(409, "连接已更改，请重新加载模型列表。");
+    if (update) {
+      if (previous !== current.selection)
+        throw new HttpError(409, "模型设置已更改，请刷新后重试。");
+      resolvePlanModel(models, update);
+      current.selection = { model: update.model, effort: update.effort };
+      try {
+        this.save();
+      } catch {
+        current.selection = previous;
+        throw new HttpError(500, "无法保存模型设置，请检查应用数据目录。");
+      }
+    }
+    return { account: current.id, models, selection: this.selection };
+  }
   status() {
     return {
       mode: this.mode,
@@ -186,7 +232,7 @@ export class ChatGPTSession {
       throw new HttpError(400, "安装包使用 ChatGPT 登录");
     if (this.busy) throw new HttpError(409, "正在切换账号，请稍候。");
     this.cancel();
-    this.reset();
+    this.resetConnection();
     this.store.mode = mode;
     this.save();
   }
@@ -370,7 +416,7 @@ export class ChatGPTSession {
         needsConsent,
         email: typeof payload.email === "string" ? payload.email : undefined,
       };
-      this.reset();
+      this.resetConnection();
       if (saved) Object.assign(saved, next);
       else this.store.accounts.push(next);
       this.store.active = next.id;
@@ -454,7 +500,7 @@ export class ChatGPTSession {
     if (this.busy) throw new HttpError(409, "正在切换账号，请稍候。");
     this.busy = true;
     this.cancel();
-    this.reset();
+    this.resetConnection();
     try {
       const current = this.current;
       if (!current) return;
@@ -492,6 +538,7 @@ export class ChatGPTSession {
   }
   close() {
     this.closed = true;
+    this.catalogLifetime.abort();
     this.cancel();
   }
 }

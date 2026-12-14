@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { CheckCircle2, ExternalLink, LoaderCircle } from "lucide-react";
 import { Button } from "./ui/button";
+import { ChatGPTModelPicker } from "./ChatGPTModelPicker";
 import {
   Dialog,
   DialogContent,
@@ -36,7 +37,9 @@ export function AssistantSetup({
   onBusyChange?: (busy: boolean) => void;
 }) {
   const [status, setStatus] = useState<AssistantStatus>();
-  const [busy, setBusy] = useState(false);
+  const [accountBusy, setAccountBusy] = useState(false);
+  const [modelSaving, setModelSaving] = useState(false);
+  const busy = accountBusy || modelSaving;
   const [error, setError] = useState("");
   const [loginUrl, setLoginUrl] = useState("");
   const [selected, setSelected] = useState<string>();
@@ -83,7 +86,7 @@ export function AssistantSetup({
   }, [busy, status?.authorizing, retry]);
 
   async function act(action: AssistantAction) {
-    setBusy(true);
+    setAccountBusy(true);
     setError("");
     // Reserve a tab while the click is still trusted. Native shells hand this
     // navigation to the system browser and keep the study view in place.
@@ -112,7 +115,7 @@ export function AssistantSetup({
         setStatus(await api.assistant().catch(() => status));
       }
     } finally {
-      setBusy(false);
+      setAccountBusy(false);
     }
   }
 
@@ -271,6 +274,14 @@ export function AssistantSetup({
                 </Button>
               )}
             </div>
+          )}
+          {connected && account && id === account.id && !status.authorizing && (
+            <ChatGPTModelPicker
+              key={account.id}
+              account={account.id}
+              disabled={busy}
+              onSavingChange={setModelSaving}
+            />
           )}
         </>
       )}

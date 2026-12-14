@@ -1,29 +1,108 @@
+import type { ChatGPTModel, ChatGPTSelection } from "../shared/types.ts";
 import { HttpError } from "./errors.ts";
 
 // Sign in with ChatGPT for open-source clients. Credentials stay in the host.
 export interface AssistantConnection {
   readonly mode: "chatgpt" | "cli";
   readonly connected: boolean;
+  readonly selection?: ChatGPTSelection;
   accessToken(forceRefresh?: boolean): Promise<string>;
 }
 
 // Only these local messages may be persisted in a job or shown to a learner.
 // Provider responses and transport diagnostics can include sensitive details.
-export class PlanError extends Error {}
+export class PlanError extends HttpError {
+  constructor(message: string, status = 502) {
+    super(status, message);
+  }
+}
 
 const invalidResponse = () =>
   new PlanError("ChatGPT 未返回完整的回答，请稍后重试。");
 
-function requestError(status: number, code?: string): PlanError {
+function requestError(
+  status: number,
+  code?: string,
+  param?: string,
+): PlanError {
   if (status === 429 || code === "subscription_sharing_usage_limit_exceeded")
-    return new PlanError("已达到使用限额，请在 ChatGPT 设置中查看用量。");
+    return new PlanError("已达到使用限额，请在 ChatGPT 设置中查看用量。", 429);
   if (status === 401 || code === "subscription_sharing_invalid_user")
-    return new PlanError("ChatGPT 授权已失效，请在设置中重新登录。");
+    return new PlanError("ChatGPT 授权已失效，请在设置中重新登录。", 401);
   if (status === 403 || code === "subscription_sharing_user_not_eligible")
     return new PlanError(
       "当前账户或工作区无法使用 ChatGPT Plan，请检查授权和使用权限。",
+      403,
+    );
+  if (
+    code === "model_not_found" ||
+    (status === 400 && (param === "model" || param === "reasoning.effort"))
+  )
+    return new PlanError(
+      "当前模型或推理强度不可用，请刷新模型列表后重新选择。",
+      409,
     );
   return new PlanError("暂时无法使用 ChatGPT，请稍后重试。");
+}
+
+const text = (value: unknown) =>
+  typeof value === "string" ? value.trim() : "";
+
+// Keep the account's display order and expose only fields the picker needs.
+function visibleModels(data: unknown): ChatGPTModel[] {
+  const rows = (data as { models?: unknown } | null)?.models;
+  if (!Array.isArray(rows))
+    throw new PlanError("无法读取 ChatGPT 模型列表，请重试。");
+  const models = new Map<string, ChatGPTModel>();
+  for (const row of rows) {
+    const slug = text(row?.slug);
+    if (row?.visibility !== "list" || !slug || models.has(slug)) continue;
+    const levels =
+      row.supported_reasoning_levels ?? row.supported_reasoning_efforts;
+    const efforts = new Set<string>();
+    if (Array.isArray(levels)) {
+      for (const level of levels) {
+        const effort = text(typeof level === "string" ? level : level?.effort);
+        if (effort) efforts.add(effort);
+      }
+    }
+    const defaultEffort = text(
+      row.default_reasoning_level ?? row.default_reasoning_effort,
+    );
+    models.set(slug, {
+      slug,
+      displayName: text(row.display_name) || slug,
+      efforts: [...efforts],
+      ...(efforts.has(defaultEffort) ? { defaultEffort } : {}),
+    });
+  }
+  if (!models.size)
+    throw new PlanError(
+      "当前 ChatGPT 账户没有可用的模型，请检查工作区和授权。",
+      403,
+    );
+  return [...models.values()];
+}
+
+export function resolvePlanModel(
+  models: ChatGPTModel[],
+  selection?: ChatGPTSelection,
+) {
+  const model =
+    selection?.model == null
+      ? models[0]
+      : models.find((item) => item.slug === selection.model);
+  if (!model)
+    throw new PlanError("所选模型已不可用，请刷新模型列表后重新选择。", 409);
+  if (
+    selection?.effort != null &&
+    (!selection.model || !model.efforts.includes(selection.effort))
+  )
+    throw new PlanError(
+      "当前模型不支持所选推理强度，请刷新模型列表后重新选择。",
+      409,
+    );
+  return model;
 }
 
 // Events can span UTF-8 chunks, and a single read can contain multiple events.
@@ -73,6 +152,7 @@ async function readAnswer(
             throw requestError(
               response.status,
               item.response?.error?.code ?? item.error?.code ?? item.code,
+              item.response?.error?.param ?? item.error?.param ?? item.param,
             );
         }
       }
@@ -82,12 +162,16 @@ async function readAnswer(
   }
 }
 
-export async function askChatGPT(
+// Both discovery and inference use the current OAuth account. Limit refresh
+// to one retry for the entire request, including the streamed response.
+async function withCatalog<T>(
   account: AssistantConnection,
-  instructions: string,
-  input: string,
   signal: AbortSignal,
-): Promise<string> {
+  run: (
+    models: ChatGPTModel[],
+    respond: (body: string) => Promise<Response>,
+  ) => T | Promise<T>,
+): Promise<T> {
   let token = "";
   let refreshed = false;
   async function authorize(force: boolean) {
@@ -115,6 +199,10 @@ export async function askChatGPT(
       body,
     });
     if (res.ok) return res;
+    if (res.status === 400 || res.status === 404) {
+      const detail = await res.json().catch(() => null);
+      throw requestError(res.status, detail?.error?.code, detail?.error?.param);
+    }
     await res.body?.cancel();
     if (res.status === 401 && !refreshed) {
       refreshed = true;
@@ -125,30 +213,9 @@ export async function askChatGPT(
   }
   try {
     await authorize(false);
-    const models = await (await send("models")).json();
-    const selected = Array.isArray(models?.models)
-      ? models.models.find(
-          (m: { visibility?: string; slug?: string }) =>
-            m?.visibility === "list" &&
-            typeof m.slug === "string" &&
-            m.slug.trim(),
-        )
-      : undefined;
-    if (!selected)
-      throw new PlanError(
-        "当前 ChatGPT 账户没有可用的模型，请检查工作区和授权。",
-      );
-    const response = await send(
-      "responses",
-      JSON.stringify({
-        model: selected.slug,
-        instructions,
-        input: [{ role: "user", content: input }],
-        store: false,
-        stream: true,
-      }),
-    );
-    return await readAnswer(response, signal);
+    const data = await (await send("models")).json();
+    signal.throwIfAborted();
+    return await run(visibleModels(data), (body) => send("responses", body));
   } catch (error) {
     if (signal.aborted)
       throw new PlanError(
@@ -161,4 +228,36 @@ export async function askChatGPT(
     if (error instanceof SyntaxError) throw invalidResponse();
     throw new PlanError("暂时无法连接 ChatGPT，请检查网络后重试。");
   }
+}
+
+export function listChatGPTModels(
+  account: AssistantConnection,
+  signal: AbortSignal,
+) {
+  return withCatalog(account, signal, (models) => models);
+}
+
+export function askChatGPT(
+  account: AssistantConnection,
+  instructions: string,
+  input: string,
+  signal: AbortSignal,
+): Promise<string> {
+  const selection = account.selection;
+  return withCatalog(account, signal, async (models, respond) => {
+    const model = resolvePlanModel(models, selection);
+    const response = await respond(
+      JSON.stringify({
+        model: model.slug,
+        ...(selection?.effort != null
+          ? { reasoning: { effort: selection.effort } }
+          : {}),
+        instructions,
+        input: [{ role: "user", content: input }],
+        store: false,
+        stream: true,
+      }),
+    );
+    return readAnswer(response, signal);
+  });
 }

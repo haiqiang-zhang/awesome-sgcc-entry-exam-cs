@@ -120,8 +120,10 @@ export class CodexService {
         ...fallback,
         fallbackReason: `${provider} 暂不可用，已按学习统计推荐。`,
       };
+    const selection =
+      this.connection?.mode === "chatgpt" ? this.connection.selection : null;
     const key = createHash("sha256")
-      .update(JSON.stringify(candidates))
+      .update(JSON.stringify([selection, candidates]))
       .digest("hex");
     const cached = this.recommendationCache.get(key);
     if (cached && cached.expires > Date.now()) return cached.value;
