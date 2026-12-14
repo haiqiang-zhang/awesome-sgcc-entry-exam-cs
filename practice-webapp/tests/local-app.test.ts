@@ -205,7 +205,12 @@ test("paper names include one cohort after the publisher and preserve dates and 
     [
       "archive-luoyan-20261002",
       "国网计算机冲刺模拟卷1（2026新考纲）",
+      "LY 26届 国网计算机冲刺模拟卷1（2026新考纲）",
+    ],
+    [
+      "archive-luoyan-20261002",
       "LY 27届 国网计算机冲刺模拟卷1（2026新考纲）",
+      "LY 26届 国网计算机冲刺模拟卷1（2026新考纲）",
     ],
     ["archive-luoyan-20261122", "LY 27模拟卷8", "LY 27届 模拟卷8"],
     [

@@ -27,8 +27,10 @@ export function paperTitle(
     .replace(publisher, "")
     .trimStart()
     // Some 2027 papers use "27模拟卷" or "27新考纲" for the cohort.
-    .replace(/^(?:(?:20)?27\s*届|27(?=模拟卷|新考纲))\s*/, "");
-  return name ? code + " 27届 " + name : title;
+    .replace(/^(?:(?:20)?2[67]\s*届|27(?=模拟卷|新考纲))\s*/, "");
+  // The archive date is not the cohort: this paper follows the 2026 syllabus.
+  const cohort = id === "archive-luoyan-20261002" ? "26届" : "27届";
+  return name ? [code, cohort, name].join(" ") : title;
 }
 
 export function paperBankName(bank: QuestionBank): string {
