@@ -15,8 +15,16 @@ await mkdir(site, { recursive: true });
 for (const dir of ["content", "dist"]) {
   await cp(join(root, dir), join(site, dir), { recursive: true });
 }
-for (const file of ["main.mjs", "local-server.mjs"])
-  await cp(join(desktop, file), join(staging, file));
+// Bundle the same question-link parser used by the web app into Electron.
+await build({
+  entryPoints: [join(desktop, "main.mjs")],
+  outfile: join(staging, "main.mjs"),
+  bundle: true,
+  platform: "node",
+  target: "node24",
+  format: "esm",
+  external: ["electron"],
+});
 await cp(
   join(root, "public/icons/grid-icon-512.png"),
   join(staging, "icon.png"),

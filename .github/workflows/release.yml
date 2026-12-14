@@ -69,11 +69,28 @@ jobs:
       - name: Create installer
         working-directory: practice-webapp/desktop
         run: npx --no-install electron-builder ${{ matrix.flags }} --publish never
+      - name: Verify the installed Windows question link handler
+        if: runner.os == 'Windows'
+        shell: pwsh
+        working-directory: practice-webapp/desktop
+        run: |
+          $installer = Get-Item 'release/SGCC-*-Windows-x64.exe'
+          $install = Start-Process -FilePath $installer.FullName -ArgumentList '/S' -PassThru -Wait
+          if ($install.ExitCode -ne 0) { throw "Installation failed" }
+          $protocol = Get-Item 'Registry::HKEY_CLASSES_ROOT\sgcc-practice'
+          $command = (Get-Item 'Registry::HKEY_CLASSES_ROOT\sgcc-practice\shell\open\command').GetValue('')
+          $found = [regex]::Match($command, '^"(.+\\SGCC Practice Desktop\.exe)" -- "%1"$')
+          if ($protocol.GetValueNames() -notcontains 'URL Protocol' -or !$found.Success) {
+            throw "Question URL registration failed"
+          }
+          if (!(Test-Path -LiteralPath $found.Groups[1].Value)) { throw "Missing executable for question links" }
       - name: Open packaged app twice and verify saved data
         working-directory: practice-webapp/desktop
         run: |
           if [[ "$RUNNER_OS" == macOS ]]; then
             codesign --verify --deep --strict release/mac*/*.app
+            scheme=$(plutil -extract CFBundleURLTypes.0.CFBundleURLSchemes.0 raw -o - release/mac*/*.app/Contents/Info.plist)
+            test "$scheme" = sgcc-practice
             node smoke.mjs release/mac*/*.app/Contents/MacOS/"SGCC Practice Desktop"
           else
             node smoke.mjs "release/win-unpacked/SGCC Practice Desktop.exe"

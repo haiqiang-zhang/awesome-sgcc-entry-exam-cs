@@ -112,6 +112,7 @@ function questionBody(question: Question): string {
 export function renderStudyNote(
   question: QuestionDetail,
   repo: Repository,
+  native = false,
 ): string {
   const hasRegraded = question.history.some(
     (attempt) => attempt.gradingRevision,
@@ -149,7 +150,7 @@ export function renderStudyNote(
     "",
     questionBody(question),
     "",
-    `[回到题库练习](${questionUrl(question.id)})`,
+    `[回到题库练习](${questionUrl(question.id, native)})`,
     "",
     "# 我的学习情况",
     "",
@@ -205,6 +206,7 @@ export class ObsidianService {
   constructor(
     private readonly repo: Repository,
     private readonly socketPath: string,
+    private readonly native = false,
   ) {}
 
   private bridge<T>(
@@ -367,7 +369,7 @@ export class ObsidianService {
     this.validateQuestionId(questionId);
     const question = this.repo.detail(questionId);
     const status = await this.ready();
-    const markdown = renderStudyNote(question, this.repo);
+    const markdown = renderStudyNote(question, this.repo, this.native);
     if (
       Buffer.byteLength(JSON.stringify({ questionId: question.id, markdown })) >
       256 * 1024

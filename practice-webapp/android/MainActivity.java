@@ -36,6 +36,8 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.util.concurrent.CompletableFuture;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 import org.json.JSONObject;
@@ -44,6 +46,10 @@ public final class MainActivity extends Activity {
     private static native int startNode(String directory);
     // node::Start is supported once per process. Recreated activities reuse it.
     private static CompletableFuture<JSONObject> startup;
+    private static final Pattern QUESTION_LINK =
+            Pattern.compile("sgcc-practice://question/(q-[0-9]{6,32})");
+    private String pendingQuestion;
+    private boolean pageReady;
     private FrameLayout content;
     private WebView web;
     private LinearLayout loading;
@@ -149,8 +155,38 @@ public final class MainActivity extends Activity {
         message.setText(reason);
     }
 
+    private void receiveLink(Intent intent) {
+        if (intent == null || !Intent.ACTION_VIEW.equals(intent.getAction())
+                || (intent.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0) return;
+        // Validate the entire raw URI, including links sent via an explicit intent.
+        // Never navigate the authenticated WebView to data supplied by the caller.
+        String raw = intent.getDataString();
+        if (raw == null) return;
+        Matcher match = QUESTION_LINK.matcher(raw);
+        if (!match.matches()) return;
+        pendingQuestion = match.group(1);
+        dispatchQuestion();
+    }
+
+    private void dispatchQuestion() {
+        if (!pageReady || pendingQuestion == null) return;
+        String id = pendingQuestion;
+        pendingQuestion = null;
+        // The app can ask before leaving an exam or discarding edits. Only use
+        // the hash fallback during startup, before the router has mounted.
+        web.evaluateJavascript("if (typeof window.openSgccQuestion === 'function') {"
+                + "window.openSgccQuestion('" + id + "');"
+                + "} else if (!location.hash) { location.hash = '#/practice?id=" + id + "'; }", null);
+    }
+
+    @Override protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        receiveLink(intent);
+    }
+
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
+        if (state == null) receiveLink(getIntent());
         content = new FrameLayout(this);
         content.setBackgroundColor(Color.WHITE);
         if (Build.VERSION.SDK_INT >= 30) {
@@ -227,6 +263,11 @@ public final class MainActivity extends Activity {
             @Override public void onPageCommitVisible(WebView view, String url) {
                 content.removeView(loading);
             }
+            @Override public void onPageFinished(WebView view, String url) {
+                if (!local(Uri.parse(url))) return;
+                pageReady = true;
+                dispatchQuestion();
+            }
             @Override public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
                 if (local(request.getUrl())) return null;
                 return new WebResourceResponse("text/plain", "utf-8", new ByteArrayInputStream(new byte[0]));
@@ -251,7 +292,9 @@ public final class MainActivity extends Activity {
             }
             // Keep the animated loader visible until the WebView can paint.
             content.addView(web, 0);
-            web.loadUrl(origin + "/");
+            String hash = pendingQuestion == null ? "" : "#/practice?id=" + pendingQuestion;
+            pendingQuestion = null;
+            web.loadUrl(origin + "/" + hash);
         });
     }
 

@@ -254,6 +254,7 @@ export function ExamSettings() {
       {current ? (
         <form
           className="exam-settings"
+          data-pending-edit={busy || current.examDate !== plan?.examDate || undefined}
           onSubmit={(event) => {
             event.preventDefault();
             void submit(current);

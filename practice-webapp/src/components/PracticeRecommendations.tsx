@@ -218,6 +218,12 @@ export function usePracticeRecommendations(
     setPrepared(undefined);
     setSwitchError("");
   };
+  // This dialog lives above the router, so a question link must dismiss it.
+  useEffect(() => {
+    if (import.meta.env.MODE !== "native" || !active) return;
+    window.addEventListener("sgcc:open-question", close);
+    return () => window.removeEventListener("sgcc:open-question", close);
+  }, [active]);
   const next = async () => {
     if (!active?.recommendation || switching) return;
     const current = active.recommendation.question.id;

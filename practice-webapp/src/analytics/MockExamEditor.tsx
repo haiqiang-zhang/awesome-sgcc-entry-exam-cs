@@ -217,6 +217,7 @@ export function MockExamEditor({
           <fieldset
             disabled={busy}
             className="mock-form"
+            data-pending-edit={dirty || busy || undefined}
             onChange={() => setDirty(true)}
           >
             {tab === 0 && (

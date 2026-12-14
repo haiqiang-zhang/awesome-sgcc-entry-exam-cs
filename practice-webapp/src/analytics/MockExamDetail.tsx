@@ -358,7 +358,7 @@ export function MockExamDetail({
           fullWidth
         >
           <DialogTitle id="mock-note-heading">编辑考试备注</DialogTitle>
-          <DialogContent>
+          <DialogContent data-pending-edit={busy || noteEdit.text !== detail?.note || undefined}>
             {error && <Alert severity="error">{error}</Alert>}
             <TextField
               fullWidth

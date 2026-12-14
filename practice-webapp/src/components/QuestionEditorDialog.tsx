@@ -397,6 +397,7 @@ export function QuestionEditorDialog({
       className="question-editor-dialog"
     >
       <div
+        data-pending-edit={dirty || saving || undefined}
         onKeyDown={(event) => {
           if (
             (event.metaKey || event.ctrlKey) &&

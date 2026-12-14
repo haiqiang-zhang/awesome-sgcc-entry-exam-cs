@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import "./shadcn.css";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import App from "./App";
+import { NativeQuestionLinks } from "./components/NativeQuestionLinks";
 import { PwaProvider } from "./pwa/PwaProvider";
 import "./styles.css";
 import "./pwa/viewport.css";
@@ -14,6 +15,7 @@ createRoot(document.getElementById("root")!).render(
     <TooltipProvider>
       <Provider>
         <App />
+        {import.meta.env.MODE === "native" && <NativeQuestionLinks />}
       </Provider>
     </TooltipProvider>
   </React.StrictMode>,

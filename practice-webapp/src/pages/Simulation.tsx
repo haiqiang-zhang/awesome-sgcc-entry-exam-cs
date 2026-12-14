@@ -756,7 +756,7 @@ function ExamRoom({
     setReviewFilter(next);
   };
   return (
-    <div className="exam-room exam-reader">
+    <div className="exam-room exam-reader" data-active-exam={active || undefined}>
       <header className="exam-toolbar">
         <div className="exam-title-block">
           <Button

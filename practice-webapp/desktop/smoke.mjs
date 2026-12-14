@@ -14,6 +14,8 @@ try {
       [
         ...(packaged ? [] : [join(import.meta.dirname, "app-build")]),
         "--sgcc-smoke",
+        "--",
+        "sgcc-practice://question/q-000001",
       ],
       {
         env: {

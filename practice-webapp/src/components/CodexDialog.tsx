@@ -23,6 +23,8 @@ import {
 import type { CodexJob } from "../../shared/types";
 import { api, useResource } from "../api";
 
+const initialMessage = "请结合这道题，解释解题思路、正确答案，以及容易混淆的知识点。";
+
 export function CodexDialog({
   questionId,
   kind,
@@ -33,9 +35,7 @@ export function CodexDialog({
   close: () => void;
 }) {
   const [handoff, setHandoff] = useState<{ prompt: string; command: string }>();
-  const [message, setMessage] = useState(
-    "请结合这道题，解释解题思路、正确答案，以及容易混淆的知识点。",
-  );
+  const [message, setMessage] = useState(initialMessage);
   const [job, setJob] = useState<CodexJob>();
   const [busy, setBusy] = useState(false);
   const [showModels, setShowModels] = useState(false);
@@ -117,7 +117,10 @@ export function CodexDialog({
           {kind === "yanki" ? "制作 Yanki 卡片" : "题目讲解"}
         </span>
       </DialogTitle>
-      <DialogContent dividers>
+      <DialogContent
+        dividers
+        data-pending-edit={busy || job?.status === "running" || message !== initialMessage || undefined}
+      >
         {error && (
           <Alert severity="error" sx={{ mb: 2 }}>
             {error}

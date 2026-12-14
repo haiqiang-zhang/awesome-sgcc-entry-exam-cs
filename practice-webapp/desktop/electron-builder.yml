@@ -6,13 +6,16 @@ directories:
 asar: true
 files:
   - main.mjs
-  - local-server.mjs
   - package.json
   - site/**/*
 extraResources:
   - from: app-build/icon.png
     to: icon.png
 mac:
+  protocols:
+    - name: SGCC Practice Question
+      schemes: [sgcc-practice]
+      role: Viewer
   target: dmg
   category: public.app-category.education
   icon: app-build/icon.png
@@ -24,6 +27,7 @@ win:
   target: nsis
   icon: app-build/icon.png
 nsis:
+  include: protocol.nsh
   oneClick: false
   allowToChangeInstallationDirectory: true
   createDesktopShortcut: true

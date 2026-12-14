@@ -320,7 +320,7 @@ export function RecommendationSettings({
         <ErrorState message={resource.error} retry={resource.reload} />
       ) : (
         <>
-          <div className="recommendation-engine">
+          <div className="recommendation-engine" data-pending-edit={dirty || busy || undefined}>
             <h3 id={engineLabelId}>推荐方式</h3>
             <RadioGroup
               aria-labelledby={engineLabelId}

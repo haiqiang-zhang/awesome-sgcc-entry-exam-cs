@@ -82,7 +82,7 @@ export function NoteEditor({
         </IconButton>
       </DialogTitle>
       <DialogContent>
-        <div className="collection-note-context">
+        <div className="collection-note-context" data-pending-edit={dirty || busy || undefined}>
           <small>
             {question.subject}
             {question.chapter !== undefined &&

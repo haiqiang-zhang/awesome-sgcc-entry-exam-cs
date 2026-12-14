@@ -174,6 +174,7 @@ export function createApp(options: AppOptions = {}) {
     options.obsidianSocketPath ??
       process.env.STUDY_OBSIDIAN_SOCKET ??
       join(dataDir, "obsidian.sock"),
+    native,
   );
   const pendingRecommendations = new Map<
     RecommendationChannel,

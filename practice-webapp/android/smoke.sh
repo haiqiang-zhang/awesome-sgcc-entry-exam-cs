@@ -49,3 +49,30 @@ for mode in gestural threebutton; do
   head -c 2000 build/screen.xml || true
   exit 1
 done
+
+# Resolve through the exported filter, without naming the activity. Check the
+# visible question and its stem, not merely that Android accepted the intent.
+open_question() {
+  local launch="$1" id="$2" stem="$3"
+  adb shell am start -W -a android.intent.action.VIEW -c android.intent.category.BROWSABLE \
+    -d "sgcc-practice://question/$id" -p "$package"
+  for i in {1..40}; do
+    sleep 2
+    adb shell pidof "$package" >/dev/null || break
+    adb shell uiautomator dump /sdcard/sgcc.xml >/dev/null 2>&1 || continue
+    adb exec-out cat /sdcard/sgcc.xml > build/screen.xml || continue
+    if grep -Fq "$id" build/screen.xml && grep -Fq "$stem" build/screen.xml; then
+      echo "Offline question link passed ($launch, $id)"
+      return
+    fi
+  done
+  echo "Question link failed ($launch, $id)" >&2
+  head -c 2500 build/screen.xml || true
+  exit 1
+}
+
+pid=$(adb shell pidof "$package")
+open_question warm q-000001 '控制器的组成部分'
+test "$pid" = "$(adb shell pidof "$package")"
+adb shell am force-stop "$package"
+open_question cold q-000003 '必要组成部分'

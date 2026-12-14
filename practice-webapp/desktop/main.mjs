@@ -4,6 +4,7 @@ import { existsSync } from "node:fs";
 import { basename, isAbsolute, join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { startLocalServer } from "./local-server.mjs";
+import { linkedQuestionId } from "../shared/question-link.ts";
 
 const smoke = process.argv.includes("--sgcc-smoke");
 const smokePath = process.env.SGCC_DESKTOP_SMOKE_DATA;
@@ -29,6 +30,10 @@ let local;
 let mainWindow;
 let profile;
 let phase = "running";
+// Windows supplies the URL on the command line. On macOS it can arrive
+// before app.ready, while the bank is loading, or after the last window closes.
+const fromArgs = (args) => args.map(linkedQuestionId).find(Boolean);
+let pendingQuestion = fromArgs(process.argv);
 const dataDir = join(app.getPath("userData"), "study");
 const resources = app.isPackaged ? process.resourcesPath : import.meta.dirname;
 const root = join(import.meta.dirname, "site");
@@ -59,7 +64,44 @@ function accepts(url) {
   }
 }
 
+function initialUrl() {
+  const id = pendingQuestion;
+  pendingQuestion = undefined;
+  return id ? local.origin + "/#/practice?id=" + id : local.origin;
+}
+
+function dispatchQuestion() {
+  const contents = mainWindow?.webContents;
+  if (!pendingQuestion || !contents || !accepts(contents.getURL())) return;
+  const id = pendingQuestion;
+  pendingQuestion = undefined;
+  // Pass only the validated ID to the existing page so it can protect edits.
+  void contents
+    .executeJavaScript(`window.openSgccQuestion(${JSON.stringify(id)})`)
+    .catch(() => {
+      if (!contents.isDestroyed())
+        dialog.showErrorBox("无法打开题目", "请稍后重新点击题目链接。");
+    });
+}
+
+function activate(id) {
+  if (phase !== "running") return;
+  if (id) pendingQuestion = id;
+  if (!mainWindow) {
+    if (local) void makeWindow().catch(fail);
+    return;
+  }
+  if (!smoke) {
+    if (mainWindow.isMinimized()) mainWindow.restore();
+    mainWindow.show();
+    mainWindow.focus();
+  }
+  if (!mainWindow.webContents.isLoadingMainFrame()) dispatchQuestion();
+}
+
 function openLink(url) {
+  const id = linkedQuestionId(url);
+  if (id) return activate(id);
   try {
     const parsed = new URL(url);
     if (
@@ -121,15 +163,20 @@ async function makeWindow() {
     else openLink(url);
     return { action: "deny" };
   });
-  await win.loadURL(local?.origin ?? (await loadingPage()));
+  win.webContents.on("did-finish-load", dispatchQuestion);
+  await win.loadURL(local ? initialUrl() : await loadingPage());
   return win;
 }
 
 async function boot() {
   profile = session.fromPartition("persist:sgcc-desktop");
-  profile.setPermissionCheckHandler(() => false);
-  profile.setPermissionRequestHandler((_contents, _permission, done) =>
-    done(false),
+  const canCopy = (contents, permission, url) =>
+    permission === "clipboard-sanitized-write" &&
+    contents === mainWindow?.webContents &&
+    accepts(url);
+  profile.setPermissionCheckHandler(canCopy);
+  profile.setPermissionRequestHandler((contents, permission, done, details) =>
+    done(canCopy(contents, permission, details.requestingUrl)),
   );
   profile.webRequest.onBeforeRequest((details, done) => {
     // Keep lesson content offline; external links open in the default browser.
@@ -200,7 +247,7 @@ async function boot() {
   // Stable origin preserves WebApp preferences stored in localStorage.
   local = await startLocalServer(service.app, smoke ? 0 : 4319);
   if (win.isDestroyed()) return;
-  await win.loadURL(local.origin);
+  await win.loadURL(initialUrl());
   win.webContents.navigationHistory.clear(); // Never go back to the splash.
   if (smoke) {
     const blocked = await fetch(local.origin + "/api/health");
@@ -232,6 +279,7 @@ async function boot() {
         (await waitFor('[data-testid="skip-assistant"]')).click();
       }
       await waitFor('.app-shell .exam-countdown[data-date="2099-12-31"]');
+      await waitFor('.practice-layout [data-question-id="q-000001"]');
       const listed = await request("/api/questions?pageSize=1");
       const id = encodeURIComponent((listed.items ?? listed.questions)[0].id);
       const path = "/api/questions/" + id;
@@ -251,6 +299,18 @@ async function boot() {
       result.details.state?.note !== "desktop smoke"
     )
       throw new Error("Desktop smoke failed");
+    const link = "sgcc-practice://question/q-000003";
+    if (process.platform === "darwin")
+      app.emit("open-url", { preventDefault() {} }, link);
+    else app.emit("second-instance", {}, ["app", "--", link]);
+    await win.webContents.executeJavaScript(`(async () => {
+      const until = Date.now() + 15000;
+      while (!document.querySelector('.practice-layout [data-question-id="q-000003"]')) {
+        if (Date.now() >= until) throw new Error("Warm question link failed");
+        await new Promise(resolve => setTimeout(resolve, 100));
+      }
+    })()`);
+    console.log("DESKTOP_QUESTION_LINKS_OK cold and warm");
     console.log(
       "DESKTOP_SMOKE_OK",
       result.health.questions,
@@ -274,10 +334,12 @@ function fail(error) {
 if (!app.requestSingleInstanceLock()) {
   app.exit(0);
 } else {
-  app.on("second-instance", () => {
-    if (mainWindow?.isMinimized()) mainWindow.restore();
-    mainWindow?.focus();
+  app.on("open-url", (event, url) => {
+    event.preventDefault();
+    const id = linkedQuestionId(url);
+    if (id) activate(id);
   });
+  app.on("second-instance", (_event, args) => activate(fromArgs(args)));
   app.on("activate", () => {
     if (!smoke && local && phase === "running") void makeWindow().catch(fail);
   });

@@ -12,6 +12,27 @@ import { FilePenLine, FileText, Link2 } from "lucide-react";
 import { questionMarkdownLink, questionUrl } from "../../shared/question-link";
 import "./QuestionLinkActions.css";
 
+const native = import.meta.env.MODE === "native";
+
+// Some WebViews deny the async Clipboard API but allow a user-triggered copy.
+function copyInWebView(text: string) {
+  let copied = false;
+  const write = (event: ClipboardEvent) => {
+    if (!event.clipboardData) return;
+    event.clipboardData.setData("text/plain", text);
+    event.preventDefault();
+    copied = true;
+  };
+  document.addEventListener("copy", write);
+  try {
+    return document.execCommand("copy") && copied;
+  } catch {
+    return false;
+  } finally {
+    document.removeEventListener("copy", write);
+  }
+}
+
 export function QuestionLinkActions({
   id,
   onEdit,
@@ -25,14 +46,23 @@ export function QuestionLinkActions({
   const [manual, setManual] = useState("");
 
   async function copy(markdown: boolean) {
-    const text = markdown ? questionMarkdownLink(id) : questionUrl(id);
+    let text: string;
+    try {
+      text = markdown ? questionMarkdownLink(id, native) : questionUrl(id, native);
+    } catch {
+      setMessage("此题没有可用的题目链接");
+      return;
+    }
     try {
       await navigator.clipboard.writeText(text);
-      setMessage(markdown ? "已复制 Obsidian 格式链接" : "已复制题目链接");
     } catch {
-      setMessage("");
-      setManual(text);
+      if (!native || !copyInWebView(text)) {
+        setMessage("");
+        setManual(text);
+        return;
+      }
     }
+    setMessage(markdown ? "已复制 Obsidian 格式链接" : "已复制题目链接");
   }
 
   return (
@@ -86,7 +116,7 @@ export function QuestionLinkActions({
         >
           <DialogTitle>手动复制题目链接</DialogTitle>
           <DialogContent>
-            <p>浏览器未允许写入剪贴板，请复制下面的文字。</p>
+            <p>无法自动写入剪贴板，请复制下面的文字。</p>
             <Textarea
               className="question-link-manual"
               aria-label="待复制的链接"

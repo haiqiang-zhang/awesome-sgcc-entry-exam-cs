@@ -95,6 +95,7 @@ type BrowseDraft = {
   note: string;
   result?: Attempt;
   elapsedMs: number;
+  dirty: boolean;
 };
 
 function feedbackOutcome(attempt: Attempt | undefined) {
@@ -420,6 +421,7 @@ export function Practice({
         note,
         result,
         elapsedMs: Date.now() - elapsedStart,
+        dirty: note !== localState.note || (!result && selected.length > 0),
       });
       while (browseDrafts.current.size > 20)
         browseDrafts.current.delete(browseDrafts.current.keys().next().value!);
@@ -1102,7 +1104,14 @@ export function Practice({
           {error}
         </Alert>
       )}
-      <div className="practice-layout">
+      <div
+        className="practice-layout"
+        data-pending-edit={
+          busy || note !== state.note || (!result && selected.length > 0) ||
+          (browsing && [...browseDrafts.current].some(([key, draft]) => key !== q.id && draft.dirty)) ||
+          undefined
+        }
+      >
         <div>
           <Panel className="question-panel">
             <div className="question-card-heading">
