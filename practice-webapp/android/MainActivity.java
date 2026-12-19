@@ -4,15 +4,13 @@ import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.Intent;
-import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.graphics.Insets;
-import android.graphics.Typeface;
+import android.graphics.Matrix;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.util.Log;
-import android.view.Gravity;
 import android.view.View;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
@@ -23,8 +21,6 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
-import android.widget.LinearLayout;
-import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
 import java.io.InputStream;
@@ -52,9 +48,7 @@ public final class MainActivity extends Activity {
     private boolean pageReady;
     private FrameLayout content;
     private WebView web;
-    private LinearLayout loading;
-    private TextView message;
-    private ProgressBar progress;
+    private View loading;
     private static final int BACKUP = 10, EXPORT = 11;
 
     private static void removeTree(File dir) throws IOException {
@@ -116,43 +110,58 @@ public final class MainActivity extends Activity {
         }
     }
 
-    private int dp(int value) {
-        return Math.round(value * getResources().getDisplayMetrics().density);
-    }
-
     private void showLoading() {
-        loading = new LinearLayout(this);
-        loading.setOrientation(LinearLayout.VERTICAL);
-        loading.setGravity(Gravity.CENTER);
-        loading.setBackgroundColor(Color.WHITE);
-        loading.setPadding(dp(24), 0, dp(24), 0);
-        ImageView logo = new ImageView(this);
-        logo.setImageResource(getApplicationInfo().icon);
-        // The square app icon has white padding around the 56 dp mark.
-        loading.addView(logo, dp(104), dp(104));
-        TextView title = new TextView(this);
-        title.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-        title.setTextSize(24);
-        title.setTextColor(Color.rgb(23, 37, 33));
-        title.setText("SGCC 刷题");
-        loading.addView(title);
-        message = new TextView(this);
-        message.setGravity(Gravity.CENTER);
-        message.setPadding(0, dp(8), 0, dp(16));
-        message.setTextSize(14);
-        message.setTextColor(Color.rgb(99, 113, 109));
-        message.setText("正在加载本地题库…");
-        loading.addView(message);
-        progress = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
-        progress.setIndeterminate(true);
-        progress.setIndeterminateTintList(ColorStateList.valueOf(Color.rgb(21, 100, 80)));
-        loading.addView(progress, dp(176), dp(12));
+        loading = getLayoutInflater().inflate(R.layout.launch, content, false);
+        ImageView landscape = loading.findViewById(R.id.launch_landscape);
+        // The towers are on the right. Fit the sky below the text, even
+        // when the screen rotates, without stretching the illustration.
+        landscape.addOnLayoutChangeListener((view, left, top, right, bottom, oldL, oldT, oldR, oldB) -> {
+            int width = right - left, height = bottom - top;
+            // A narrow strip of scaled-down towers is distracting in split screen.
+            if (height < 64 * getResources().getDisplayMetrics().density) {
+                landscape.setVisibility(View.INVISIBLE);
+                return;
+            }
+            landscape.setVisibility(View.VISIBLE);
+            int w = landscape.getDrawable().getIntrinsicWidth();
+            int h = landscape.getDrawable().getIntrinsicHeight();
+            float scale = Math.min(width * 1.5f / w, (float) height / h);
+            Matrix matrix = new Matrix();
+            matrix.setScale(scale, scale);
+            matrix.postTranslate(width - w * scale, height - h * scale);
+            landscape.setImageMatrix(matrix);
+        });
         content.addView(loading);
     }
 
     private void showError(String reason) {
-        progress.setVisibility(View.GONE);
-        message.setText(reason);
+        loading.findViewById(R.id.launch_progress).setVisibility(View.GONE);
+        TextView status = loading.findViewById(R.id.launch_status);
+        status.setText(reason);
+    }
+
+    // Keep a single launch screen through HTML parsing and React startup.
+    // Always release the cover if a slow page stays on its own loader.
+    private void revealWhenReady() {
+        if (loading == null || isDestroyed() || isFinishing()) return;
+        web.evaluateJavascript("!document.querySelector('.launch-screen')", ready -> {
+            if (loading == null || isDestroyed() || isFinishing()) return;
+            if ("true".equals(ready)) {
+                web.postVisualStateCallback(0, new WebView.VisualStateCallback() {
+                    @Override public void onComplete(long requestId) { revealSite(); }
+                });
+            } else {
+                web.postDelayed(this::revealWhenReady, 80);
+            }
+        });
+    }
+
+    private void revealSite() {
+        if (loading == null || isDestroyed() || isFinishing()) return;
+        View cover = loading;
+        loading = null;
+        cover.animate().alpha(0f).setDuration(160)
+                .withEndAction(() -> content.removeView(cover)).start();
     }
 
     private void receiveLink(Intent intent) {
@@ -261,7 +270,9 @@ public final class MainActivity extends Activity {
                 return true;
             }
             @Override public void onPageCommitVisible(WebView view, String url) {
-                content.removeView(loading);
+                if (loading == null || !local(Uri.parse(url))) return;
+                view.postDelayed(MainActivity.this::revealSite, 5000);
+                revealWhenReady();
             }
             @Override public void onPageFinished(WebView view, String url) {
                 if (!local(Uri.parse(url))) return;

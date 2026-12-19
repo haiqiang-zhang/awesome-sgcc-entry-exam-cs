@@ -29,6 +29,7 @@ for mode in gestural threebutton; do
   adb shell cmd overlay enable-exclusive --category "com.android.internal.systemui.navbar.$mode"
   sleep 2
   adb shell am start -W -n "$package/.MainActivity"
+  if [[ "$mode" == gestural ]]; then node check-launch.mjs; fi
   for i in {1..60}; do
     sleep 3
     if ! adb shell pidof "$package" >/dev/null; then break; fi

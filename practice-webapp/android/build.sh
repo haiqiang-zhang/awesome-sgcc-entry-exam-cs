@@ -14,10 +14,13 @@ code=$(node -e '
 ' "$version")
 
 rm -rf "$work"
-mkdir -p "$work"/{assets,classes,dex,res/drawable-nodpi,res/xml,res/values}
+mkdir -p "$work"/{assets,classes,dex,generated,res/drawable-nodpi,res/drawable,res/layout,res/xml,res/values}
 cp ../desktop/app-build/icon.png "$work/res/drawable-nodpi/icon.png"
 cp network_security_config.xml "$work/res/xml/"
 cp styles.xml "$work/res/values/"
+cp launch.xml "$work/res/layout/"
+cp launch_sky.xml "$work/res/drawable/"
+node launch-art.mjs "$work/res/drawable-nodpi"
 (cd ../desktop/app-build/site && zip -q -r "$work/assets/site.zip" content dist server.mjs)
 zip -qj "$work/assets/site.zip" entry.mjs ../desktop/local-server.mjs
 
@@ -38,11 +41,11 @@ compile_bridge() {
 compile_bridge arm64-v8a aarch64-linux-android
 compile_bridge x86_64 x86_64-linux-android
 
-javac -encoding UTF-8 --release 8 -classpath "$platform" -d "$work/classes" MainActivity.java
-"$tools/d8" --min-api 26 --lib "$platform" --output "$work/dex" "$work"/classes/io/github/haiqiangzhang/sgccpractice/*.class
 "$tools/aapt2" compile --dir "$work/res" -o "$work/res.zip"
-"$tools/aapt2" link -I "$platform" --manifest AndroidManifest.xml \
+"$tools/aapt2" link --java "$work/generated" -I "$platform" --manifest AndroidManifest.xml \
   --version-code "$code" --version-name "$version" --min-sdk-version 26 --target-sdk-version 35 \
   -A "$work/assets" -0 zip -o "$work/app.apk" "$work/res.zip"
+javac -encoding UTF-8 --release 8 -classpath "$platform" -d "$work/classes" MainActivity.java "$work/generated/io/github/haiqiangzhang/sgccpractice/R.java"
+"$tools/d8" --min-api 26 --lib "$platform" --output "$work/dex" "$work"/classes/io/github/haiqiangzhang/sgccpractice/*.class
 (cd "$work" && zip -q -r app.apk lib && zip -qj app.apk dex/classes.dex)
 "$tools/zipalign" -P 16 -f 4 "$work/app.apk" "$work/aligned.apk"
