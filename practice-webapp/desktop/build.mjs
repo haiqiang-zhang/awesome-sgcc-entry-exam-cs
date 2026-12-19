@@ -47,6 +47,12 @@ await writeFile(
 await build({
   entryPoints: [join(root, "server/app.ts")],
   outfile: join(site, "server.mjs"),
+  define: {
+    __NATIVE_BUILD__: JSON.stringify({
+      version,
+      key: await readFile(join(desktop, "update-signing.pub"), "utf8"),
+    }),
+  },
   bundle: true,
   platform: "node",
   target: "node24",

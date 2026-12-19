@@ -45,7 +45,7 @@ compile_bridge x86_64 x86_64-linux-android
 "$tools/aapt2" link --java "$work/generated" -I "$platform" --manifest AndroidManifest.xml \
   --version-code "$code" --version-name "$version" --min-sdk-version 26 --target-sdk-version 35 \
   -A "$work/assets" -0 zip -o "$work/app.apk" "$work/res.zip"
-javac -encoding UTF-8 --release 8 -classpath "$platform" -d "$work/classes" MainActivity.java "$work/generated/io/github/haiqiangzhang/sgccpractice/R.java"
+javac -encoding UTF-8 --release 8 -classpath "$platform" -d "$work/classes" MainActivity.java UpdateProvider.java "$work/generated/io/github/haiqiangzhang/sgccpractice/R.java"
 "$tools/d8" --min-api 26 --lib "$platform" --output "$work/dex" "$work"/classes/io/github/haiqiangzhang/sgccpractice/*.class
 (cd "$work" && zip -q -r app.apk lib && zip -qj app.apk dex/classes.dex)
 "$tools/zipalign" -P 16 -f 4 "$work/app.apk" "$work/aligned.apk"

@@ -11,6 +11,7 @@ export function mutationDomain(path: string): ReadDomain | undefined {
     )
   )
     return "learning";
+  if (path === "/app-update") return undefined;
   if (path.startsWith("/simulations") || path.startsWith("/auth/")) return undefined;
   if (path.startsWith("/practice/rounds")) return "rounds";
   // Mock records now contribute mistake sources to the shared question state.

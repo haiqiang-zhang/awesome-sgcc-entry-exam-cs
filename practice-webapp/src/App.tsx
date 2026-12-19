@@ -44,6 +44,7 @@ import { PageBoundary } from "./components/PageBoundary";
 import { PageHeaderSlot } from "./components/PageHeaderContent";
 import { usePracticeRecommendations } from "./components/PracticeRecommendations";
 import { StudyDate } from "./components/StudyDate";
+import { AppUpdates } from "./components/AppUpdates";
 import { StudySetup } from "./components/StudySetup";
 import "./components/Sidebar.css";
 import { LaunchScreen } from "./pwa/LaunchScreen";
@@ -352,6 +353,7 @@ function AppShell({
         )}
         <PageHeaderSlot.Provider value={headerSlot}>
           <div className="main-content">
+            {import.meta.env.MODE === "native" && <AppUpdates route={route} />}
             {((!examReader && route !== "settings") ||
               catalog.error ||
               !catalog.data) && (

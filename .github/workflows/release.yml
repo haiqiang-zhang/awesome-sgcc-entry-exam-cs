@@ -154,11 +154,25 @@ jobs:
     runs-on: ubuntu-24.04
     concurrency: release-v${{ needs.version.outputs.number }}
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            practice-webapp/desktop/update-signing.pub
+            practice-webapp/scripts/sign-updates.sh
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           pattern: installer-*
           path: installers
           merge-multiple: true
+      - name: Sign release checksums for in-app updates
+        working-directory: installers
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          VERSION: ${{ needs.version.outputs.number }}
+        run: bash ../practice-webapp/scripts/sign-updates.sh "$VERSION"
       - name: Verify files and publish GitHub Release
         working-directory: installers
         env:
@@ -173,7 +187,7 @@ jobs:
           test -s "$prefix-Android.apk"
           files=(SGCC-*.dmg SGCC-*.exe SGCC-*.apk)
           [[ ${#files[@]} == 4 ]]
-          sha256sum "${files[@]}" > SHA256SUMS.txt
+          sha256sum -c SHA256SUMS.txt
           cat > notes.md <<'NOTES'
           安装包内置题库，可离线刷题。请按设备选择文件。
 
@@ -194,4 +208,4 @@ jobs:
             [[ -z "$remote" ]] || { echo "::error::Tag already exists, rerun its workflow instead"; exit 1; }
           fi
           gh release create "$tag" -R "$repo" --target "$GITHUB_SHA" --title "SGCC 刷题 $tag" \
-            --notes-file notes.md "${files[@]}" SHA256SUMS.txt
+            --notes-file notes.md "${files[@]}" SHA256SUMS.txt SHA256SUMS.txt.sig

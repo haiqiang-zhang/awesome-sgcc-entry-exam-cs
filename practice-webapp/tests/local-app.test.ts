@@ -83,6 +83,11 @@ test("clean start, same-origin writes, restart and no background backup files", 
       const id = api + "/questions/q-000001";
       assert.equal((await (await fetch(api + "/health")).json()).questions, 1);
       assert.equal((await fetch(api + "/auth/session")).status, 404);
+      assert.equal((await fetch(api + "/app-update")).status, 404);
+      assert.equal(
+        (await fetch(api + "/app-update", { method: "POST" })).status,
+        404,
+      );
       assert.equal(
         (await fetch(api + "/simulations/sessions").then((r) => r.json()))
           .length,

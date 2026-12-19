@@ -45,6 +45,7 @@ public final class MainActivity extends Activity {
     private static final Pattern QUESTION_LINK =
             Pattern.compile("sgcc-practice://question/(q-[0-9]{6,32})");
     private String pendingQuestion;
+    private String pendingUpdate;
     private boolean pageReady;
     private FrameLayout content;
     private WebView web;
@@ -255,6 +256,16 @@ public final class MainActivity extends Activity {
             }
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 Uri url = request.getUrl();
+                if (local(url) && url.getPath().startsWith(UpdateProvider.ROUTE)) {
+                    if (request.isForMainFrame() && request.hasGesture()
+                            && view.getUrl() != null && local(Uri.parse(view.getUrl()))) {
+                        String version = url.getPath().substring(UpdateProvider.ROUTE.length());
+                        if (UpdateProvider.requestAccess(MainActivity.this))
+                            UpdateProvider.install(MainActivity.this, version);
+                        else pendingUpdate = version;
+                    }
+                    return true;
+                }
                 if (local(url)) return false;
                 // Authentication happens only in the system browser. Never pass
                 // the local WebView's cookie or an arbitrary external URL to it.
@@ -311,6 +322,14 @@ public final class MainActivity extends Activity {
 
     @Override protected void onActivityResult(int code, int result, Intent data) {
         super.onActivityResult(code, result, data);
+        if (code == UpdateProvider.ALLOW_INSTALL) {
+            if (getPackageManager().canRequestPackageInstalls())
+                UpdateProvider.install(this, pendingUpdate);
+            else
+                Toast.makeText(this, "未授予安装权限，稍后可在设置中重试。", Toast.LENGTH_LONG).show();
+            pendingUpdate = null;
+            return;
+        }
         if ((code != BACKUP && code != EXPORT) || result != RESULT_OK ||
                 data == null || data.getData() == null) return;
         Uri destination = data.getData();

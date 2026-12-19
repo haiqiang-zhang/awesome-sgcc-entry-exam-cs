@@ -3,6 +3,7 @@ import { mkdir, readFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import { basename, isAbsolute, join } from "node:path";
 import { pathToFileURL } from "node:url";
+import { desktopTarget, installDesktop } from "./installer.mjs";
 import { startLocalServer } from "./local-server.mjs";
 import { linkedQuestionId } from "../shared/question-link.ts";
 
@@ -241,6 +242,13 @@ async function boot() {
     editableContentDir,
     overlayContent: true,
     nativePlatform: "desktop",
+    updates: app.isPackaged ? {
+      target: desktopTarget(process.platform, process.arch),
+      directory: join(app.getPath("userData"), "updates"),
+      install: (file, version) => installDesktop(file, version, {
+        app, shell, dialog, window: mainWindow,
+      }),
+    } : undefined,
     codexExecutable: "",
   });
   service.repo.catalog();

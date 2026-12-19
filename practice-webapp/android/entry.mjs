@@ -15,6 +15,7 @@ try {
     editableContentDir,
     overlayContent: true,
     nativePlatform: "android",
+    updates: { target: "Android.apk", directory: join(root, "..", "updates") },
     codexExecutable: "",
   });
   service.repo.catalog();

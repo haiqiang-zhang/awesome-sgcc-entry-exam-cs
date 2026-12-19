@@ -1,0 +1,84 @@
+.app-update-row,
+.app-update-buttons,
+.app-update-notice {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.app-update-row {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+.app-update-copy strong {
+  font-size: 16px;
+  font-weight: 600;
+}
+.app-update p,
+.app-update small {
+  display: block;
+  margin: 4px 0 0;
+  color: var(--text-secondary);
+  font-size: 13px;
+  line-height: 1.55;
+}
+.app-update-buttons {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.app-update-buttons > :last-child:not(:only-child) {
+  background: #17634f;
+  color: white;
+}
+.app-update-buttons > :last-child:not(:only-child):hover {
+  background: #114937;
+}
+.app-update .app-update-error {
+  margin-top: 10px;
+  color: var(--destructive);
+}
+.app-update-download {
+  margin-top: 14px;
+  --progress: #17634f;
+  --progress-track: #e0efe9;
+}
+.app-update-download p {
+  font-variant-numeric: tabular-nums;
+}
+.app-update-auto {
+  flex-wrap: nowrap;
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+  font-size: 14px;
+}
+.app-update-auto label {
+  cursor: pointer;
+}
+.app-update-notice {
+  padding: 9px 12px 9px 16px;
+  background: #edf7f2;
+  color: #165740;
+  border-radius: 10px;
+  font-size: 14px;
+  margin-bottom: 16px;
+}
+.app-update-notice svg {
+  flex-shrink: 0;
+}
+.app-update-notice span {
+  flex: 1;
+}
+@media (max-width: 520px) {
+  .app-update-buttons {
+    width: 100%;
+  }
+  .app-update-buttons > * {
+    flex-grow: 1;
+  }
+  .app-update-notice {
+    gap: 3px;
+    padding: 8px;
+    font-size: 13px;
+  }
+}

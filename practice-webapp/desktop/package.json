@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "start": "npm --prefix .. run build:native && electron app-build",
-    "test": "node --test local-server.test.mjs",
+    "test": "node --test local-server.test.mjs installer.test.mjs",
     "smoke": "npm --prefix .. run build:native && node smoke.mjs",
     "dist:mac": "npm --prefix .. run build:native && electron-builder --mac dmg --publish never",
     "dist:win": "npm --prefix .. run build:native && electron-builder --win nsis --x64 --publish never"

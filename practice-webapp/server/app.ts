@@ -41,6 +41,8 @@ import type {
 } from "../shared/recommendations.ts";
 
 import { isLoopback, mountSiteAccess } from "./site-access.ts";
+import { mountUpdates, type UpdateOptions } from "./native-updates.ts";
+declare const __NATIVE_BUILD__: { version: string; key: string };
 export { isLoopback };
 
 const localOnly = (req: Request): void => {
@@ -103,6 +105,7 @@ export interface AppOptions {
   databasePath?: string;
   db?: DatabaseSync;
   importBank?: boolean;
+  updates?: UpdateOptions;
   nativePlatform?: "android" | "desktop";
   codexExecutable?: string;
   obsidianSocketPath?: string;
@@ -252,6 +255,9 @@ export function createApp(options: AppOptions = {}) {
   app.use("/api/mock-exams", express.json({ limit: "2mb" }));
   app.use("/api/questions/:id/markdown", express.json({ limit: "512kb" }));
   app.use(express.json({ limit: "64kb" }));
+  const updates = native && options.updates && typeof __NATIVE_BUILD__ !== "undefined"
+    ? mountUpdates(app, options.updates, __NATIVE_BUILD__)
+    : undefined;
   app.get("/api/health", (req, res) =>
     res.json({
       status: "ok",
@@ -867,6 +873,7 @@ export function createApp(options: AppOptions = {}) {
     codex,
     questionEditor,
     close: () => {
+      updates?.close();
       questionEditor.close();
       session.close();
       codex.stop();
