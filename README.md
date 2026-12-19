@@ -4,4 +4,4 @@
 
 ## 仓库内容
 
-- [practice-webapp](https://github.com/haiqiang-zhang/awesome-sgcc-entry-exam-cs/tree/main/practice-webapp "practice-webapp") 是一款刷题 App，内置大量高质量题库。
+- [practice-webapp](https://github.com/haiqiang-zhang/awesome-sgcc-entry-exam-cs/tree/main/practice-webapp "practice-webapp") 是一款刷题 App，内置大量高质量题库与历年真题。
