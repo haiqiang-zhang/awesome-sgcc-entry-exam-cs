@@ -1,17 +1,21 @@
 package io.github.haiqiangzhang.sgccpractice;
 
+import android.animation.AnimatorSet;
+import android.animation.ObjectAnimator;
+import android.animation.ValueAnimator;
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.Color;
 import android.graphics.Insets;
-import android.graphics.Matrix;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.util.Log;
+import android.view.DisplayCutout;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
 import android.webkit.CookieManager;
@@ -20,7 +24,6 @@ import android.webkit.WebResourceResponse;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
-import android.widget.ImageView;
 import android.widget.TextView;
 import android.widget.Toast;
 import java.io.InputStream;
@@ -48,6 +51,8 @@ public final class MainActivity extends Activity {
     private String pendingUpdate;
     private boolean pageReady;
     private FrameLayout content;
+    private FrameLayout webFrame;
+    private final AnimatorSet pulse = new AnimatorSet();
     private WebView web;
     private View loading;
     private static final int BACKUP = 10, EXPORT = 11;
@@ -113,39 +118,41 @@ public final class MainActivity extends Activity {
 
     private void showLoading() {
         loading = getLayoutInflater().inflate(R.layout.launch, content, false);
-        ImageView landscape = loading.findViewById(R.id.launch_landscape);
-        // The towers are on the right. Fit the sky below the text, even
-        // when the screen rotates, without stretching the illustration.
-        landscape.addOnLayoutChangeListener((view, left, top, right, bottom, oldL, oldT, oldR, oldB) -> {
-            int width = right - left, height = bottom - top;
-            // A narrow strip of scaled-down towers is distracting in split screen.
-            if (height < 64 * getResources().getDisplayMetrics().density) {
-                landscape.setVisibility(View.INVISIBLE);
-                return;
-            }
-            landscape.setVisibility(View.VISIBLE);
-            int w = landscape.getDrawable().getIntrinsicWidth();
-            int h = landscape.getDrawable().getIntrinsicHeight();
-            float scale = Math.min(width * 1.5f / w, (float) height / h);
-            Matrix matrix = new Matrix();
-            matrix.setScale(scale, scale);
-            matrix.postTranslate(width - w * scale, height - h * scale);
-            landscape.setImageMatrix(matrix);
-        });
         content.addView(loading);
+        ViewGroup progress = loading.findViewById(R.id.launch_progress);
+        if (ValueAnimator.areAnimatorsEnabled()) {
+            ObjectAnimator[] dots = new ObjectAnimator[progress.getChildCount()];
+            for (int i = 0; i < dots.length; i++) {
+                View dot = progress.getChildAt(i);
+                dot.setAlpha(.25f);
+                dots[i] = ObjectAnimator.ofFloat(dot, View.ALPHA, .25f, 1f, .25f, .25f);
+                dots[i].setDuration(1200);
+                dots[i].setStartDelay(i * 160L);
+                dots[i].setRepeatCount(ValueAnimator.INFINITE);
+            }
+            pulse.playTogether(dots);
+            pulse.start();
+        }
+        progress.postDelayed(() -> {
+            if (loading == null || !progress.isShown() || isDestroyed()) return;
+            progress.setContentDescription(null);
+            loading.findViewById(R.id.launch_status).setVisibility(View.VISIBLE);
+        }, 3000);
     }
 
     private void showError(String reason) {
+        pulse.cancel();
         loading.findViewById(R.id.launch_progress).setVisibility(View.GONE);
         TextView status = loading.findViewById(R.id.launch_status);
         status.setText(reason);
+        status.setVisibility(View.VISIBLE);
     }
 
     // Keep a single launch screen through HTML parsing and React startup.
-    // Always release the cover if a slow page stays on its own loader.
+    // Only fade out once the first interactive frame can actually paint.
     private void revealWhenReady() {
         if (loading == null || isDestroyed() || isFinishing()) return;
-        web.evaluateJavascript("!document.querySelector('.launch-screen')", ready -> {
+        web.evaluateJavascript("!!document.querySelector('#root > *') && !document.querySelector('.launch-screen')", ready -> {
             if (loading == null || isDestroyed() || isFinishing()) return;
             if ("true".equals(ready)) {
                 web.postVisualStateCallback(0, new WebView.VisualStateCallback() {
@@ -159,6 +166,7 @@ public final class MainActivity extends Activity {
 
     private void revealSite() {
         if (loading == null || isDestroyed() || isFinishing()) return;
+        pulse.cancel();
         View cover = loading;
         loading = null;
         cover.animate().alpha(0f).setDuration(160)
@@ -198,20 +206,14 @@ public final class MainActivity extends Activity {
         super.onCreate(state);
         if (state == null) receiveLink(getIntent());
         content = new FrameLayout(this);
-        content.setBackgroundColor(Color.WHITE);
-        if (Build.VERSION.SDK_INT >= 30) {
-            // Android 15 enforces edge-to-edge. Keep both screens inside the same
-            // safe area, without replacing the system decor's insets listener.
-            getWindow().setDecorFitsSystemWindows(false);
-            content.setOnApplyWindowInsetsListener((view, insets) -> {
-                Insets safe = insets.getInsets(WindowInsets.Type.systemBars()
-                        | WindowInsets.Type.displayCutout() | WindowInsets.Type.ime());
-                view.setPadding(safe.left, safe.top, safe.right, safe.bottom);
-                return WindowInsets.CONSUMED;
-            });
-        }
+        webFrame = new FrameLayout(this);
+        webFrame.setBackgroundColor(Color.WHITE);
+        content.addView(webFrame);
         showLoading();
+        if (Build.VERSION.SDK_INT >= 30) getWindow().setDecorFitsSystemWindows(false);
+        content.setOnApplyWindowInsetsListener(this::applySafeArea);
         setContentView(content);
+        showSystemBars();
         if (startup == null) {
             startup = new CompletableFuture<>();
             Context context = getApplicationContext();
@@ -228,9 +230,50 @@ public final class MainActivity extends Activity {
         }));
     }
 
+    // Keep both full-bleed backgrounds in place. Only the foreground of the
+    // launch screen and the interactive WebView belong inside the safe area.
+    @SuppressWarnings("deprecation")
+    private WindowInsets applySafeArea(View root, WindowInsets insets) {
+        int left, top, right, bottom;
+        if (Build.VERSION.SDK_INT >= 30) {
+            Insets safe = insets.getInsets(WindowInsets.Type.systemBars()
+                    | WindowInsets.Type.displayCutout() | WindowInsets.Type.ime());
+            left = safe.left;
+            top = safe.top;
+            right = safe.right;
+            bottom = safe.bottom;
+        } else {
+            left = insets.getSystemWindowInsetLeft();
+            top = insets.getSystemWindowInsetTop();
+            right = insets.getSystemWindowInsetRight();
+            bottom = insets.getSystemWindowInsetBottom();
+            if (Build.VERSION.SDK_INT >= 28) {
+                DisplayCutout cutout = insets.getDisplayCutout();
+                if (cutout != null) {
+                    left = Math.max(left, cutout.getSafeInsetLeft());
+                    top = Math.max(top, cutout.getSafeInsetTop());
+                    right = Math.max(right, cutout.getSafeInsetRight());
+                    bottom = Math.max(bottom, cutout.getSafeInsetBottom());
+                    insets = insets.consumeDisplayCutout();
+                }
+            }
+        }
+        webFrame.setPadding(left, top, right, bottom);
+        if (loading != null) {
+            // A side camera or three-button bar must not pull the title off centre.
+            int horizontal = Math.max(left, right);
+            loading.setPadding(horizontal, top, horizontal, bottom);
+        }
+        return Build.VERSION.SDK_INT >= 30 ? WindowInsets.CONSUMED : insets.consumeSystemWindowInsets();
+    }
+
     @Override public void onWindowFocusChanged(boolean hasFocus) {
         super.onWindowFocusChanged(hasFocus);
-        if (!hasFocus) return;
+        if (hasFocus) showSystemBars();
+    }
+
+    @SuppressWarnings("deprecation")
+    private void showSystemBars() {
         if (Build.VERSION.SDK_INT >= 30) {
             WindowInsetsController bars = getWindow().getInsetsController();
             if (bars == null) return;
@@ -240,7 +283,9 @@ public final class MainActivity extends Activity {
             bars.show(WindowInsets.Type.systemBars());
         } else {
             getWindow().getDecorView().setSystemUiVisibility(
-                    View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
+                    View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+                    | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+                    | View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
         }
     }
 
@@ -313,10 +358,16 @@ public final class MainActivity extends Activity {
                 return;
             }
             // Keep the animated loader visible until the WebView can paint.
-            content.addView(web, 0);
+            webFrame.addView(web);
             String hash = pendingQuestion == null ? "" : "#/practice?id=" + pendingQuestion;
             pendingQuestion = null;
             web.loadUrl(origin + "/" + hash);
+            // Never uncover the generic HTML loader on slow devices. A late
+            // first paint can still dismiss this message via revealWhenReady.
+            web.postDelayed(() -> {
+                if (loading != null && !isDestroyed() && !isFinishing())
+                    showError("题库打开时间较长，请稍候或重启应用。");
+            }, 30000);
         });
     }
 
@@ -363,6 +414,7 @@ public final class MainActivity extends Activity {
     }
 
     @Override protected void onDestroy() {
+        pulse.cancel();
         if (web != null) web.destroy();
         super.onDestroy();
     }

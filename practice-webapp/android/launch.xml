@@ -1,76 +1,93 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+<!-- Insets pad only this frame's children. The paper continues under both system bars. -->
+<io.github.haiqiangzhang.sgccpractice.LaunchLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:fillViewport="true"
-    android:overScrollMode="never"
-    android:background="@drawable/launch_sky">
-
-    <!-- Reserve the lower part of the sky for the landscape. In a short
-         window the spaces collapse before any text needs to scroll. -->
-    <LinearLayout
+    android:background="@drawable/launch_sky"
+    android:clickable="true">
+    <ScrollView
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:gravity="center_horizontal">
-
-        <Space
-            android:layout_width="1dp"
-            android:layout_height="16dp"
-            android:layout_weight="4" />
-
-        <ImageView
-            android:layout_width="76dp"
-            android:layout_height="76dp"
-            android:importantForAccessibility="no"
-            android:src="@drawable/launch_logo" />
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:layout_marginHorizontal="16dp"
-            android:gravity="center"
-            android:textAlignment="center"
-            android:fontFamily="sans-serif-medium"
-            android:textSize="26sp"
-            android:textColor="#152F27"
-            android:text="SGCC 刷题" />
-
-        <TextView
-            android:id="@+id/launch_status"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
-            android:layout_marginHorizontal="24dp"
-            android:gravity="center"
-            android:textAlignment="center"
-            android:accessibilityLiveRegion="polite"
-            android:textSize="14sp"
-            android:textColor="#526C63"
-            android:text="正在加载本地题库" />
-
-        <ProgressBar
-            android:id="@+id/launch_progress"
-            style="?android:attr/progressBarStyleHorizontal"
-            android:layout_width="156dp"
-            android:layout_height="12dp"
-            android:layout_marginTop="18dp"
-            android:indeterminate="true"
-            android:indeterminateTint="#19644F" />
-
-        <Space
-            android:layout_width="1dp"
-            android:layout_height="16dp"
-            android:layout_weight="3" />
-
-        <ImageView
-            android:id="@+id/launch_landscape"
+        android:layout_height="match_parent"
+        android:fillViewport="true"
+        android:overScrollMode="never">
+        <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="1dp"
-            android:layout_weight="3"
-            android:scaleType="matrix"
-            android:importantForAccessibility="no"
-            android:src="@drawable/launch_landscape" />
-    </LinearLayout>
-</ScrollView>
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:gravity="center_horizontal">
+
+            <Space
+                android:layout_width="1dp"
+                android:layout_height="10dp"
+                android:layout_weight="4" />
+
+            <ImageView
+                android:id="@+id/launch_picture"
+                android:layout_width="252dp"
+                android:layout_height="190dp"
+                android:scaleType="fitCenter"
+                android:importantForAccessibility="no"
+                android:src="@drawable/launch_scene" />
+
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginHorizontal="12dp"
+                android:orientation="horizontal"
+                android:baselineAligned="false"
+                android:gravity="center">
+                <ImageView
+                    android:layout_width="32dp"
+                    android:layout_height="32dp"
+                    android:layout_marginEnd="8dp"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/launch_logo" />
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:gravity="center"
+                    android:textAlignment="center"
+                    android:includeFontPadding="false"
+                    android:fontFamily="sans-serif"
+                    android:textStyle="bold"
+                    android:letterSpacing="-0.025"
+                    android:textSize="23sp"
+                    android:textColor="#202328"
+                    android:text="SGCC 刷题" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/launch_progress"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="32dp"
+                android:orientation="horizontal"
+                android:contentDescription="正在加载本地题库">
+                <View style="@style/LaunchDot" />
+                <View style="@style/LaunchDot" android:layout_marginHorizontal="7dp" />
+                <View style="@style/LaunchDot" />
+            </LinearLayout>
+
+            <!-- Reserve this line so slow launches can show context without moving the logo. -->
+            <TextView
+                android:id="@+id/launch_status"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:layout_marginHorizontal="24dp"
+                android:gravity="center"
+                android:textAlignment="center"
+                android:includeFontPadding="false"
+                android:accessibilityLiveRegion="polite"
+                android:visibility="invisible"
+                android:textSize="14sp"
+                android:textColor="#63646A"
+                android:text="正在加载本地题库" />
+
+            <Space
+                android:layout_width="1dp"
+                android:layout_height="10dp"
+                android:layout_weight="5" />
+        </LinearLayout>
+    </ScrollView>
+</io.github.haiqiangzhang.sgccpractice.LaunchLayout>
