@@ -1,3 +1,4 @@
+import { PAST_BANK, pastPeriods } from "../shared/past-exams.ts";
 import { paperTitle } from "../shared/paper-titles.ts";
 import { isSimulationBank } from "../shared/question-banks.ts";
 import { createHash } from "node:crypto";
@@ -28,6 +29,32 @@ export function indexQuestionPapers(
     for (const { bank, entries: sources } of questionSourceGroups(question)) {
       if (!bank || isSimulationBank(bank.id)) continue;
       for (const { source } of sources) {
+        if (bank.id === PAST_BANK) {
+          for (const { id, name, number } of pastPeriods(source)) {
+            let entry = entries.get(id);
+            if (!entry) {
+              entry = {
+                paper: {
+                  id,
+                  name,
+                  number,
+                  bankId: bank.id,
+                  bank: bank.name,
+                  subjectId: "",
+                  subject: "",
+                  file: name,
+                  count: 0,
+                },
+                members: new Map(),
+              };
+              entries.set(id, entry);
+            }
+            // A recalled question can belong to several years. Deduplicate
+            // within each selection, including the batch across all years.
+            entry.members.set(question.id, { question, number: question.number });
+          }
+          continue;
+        }
         if (!Number.isSafeInteger(source.paper) || source.paper! < 1) continue;
         const mixed = source.paperScope === "mixed";
         const { subjectId, subject } = mixed

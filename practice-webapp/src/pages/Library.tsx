@@ -1,6 +1,9 @@
 import { PageHeaderContent } from "../components/PageHeaderContent";
 import "../practice/recitation.css";
+import { PAST_BANK } from "../../shared/past-exams";
+import { pastFilters } from "../questions/past-filters";
 import { PaperSelect } from "../questions/PaperSelect";
+import { PastExamMark } from "../components/PastExamMark";
 import { ScopeSelect } from "../questions/ScopeSelect";
 import { Input } from "../components/ui/input";
 import { QuestionScopeSummary } from "../questions/QuestionScopeSummary";
@@ -70,7 +73,14 @@ export function Library({
           ["ungraded", "已作答 · 待判分"],
           ["answer-provisional", "答案待验证"],
         ];
-  const [initial] = useState(() => listNavigation.restore(kind, params));
+  const [initial] = useState(() => {
+    const restored = listNavigation.restore(kind, params);
+    if (restored.get("bank") === PAST_BANK && !catalog.banks.some((b) => b.id === PAST_BANK && b.count > 0)) {
+      restored.delete("bank");
+      restored.delete("paper");
+    }
+    return restored;
+  });
   const [reviewSource, setReviewSource] = useState(() => {
     if (kind !== "wrong") return "all";
     if (initial.get("exam")) return "mock";
@@ -101,7 +111,9 @@ export function Library({
     [paperKey, revision],
     { domains: ["content", "learning", "settings", "recitation"] },
   );
-  const paperOptions = papers.data?.key === paperKey ? papers.data.items : [];
+  const currentPapers =
+    papers.data?.key === paperKey ? papers.data.items : undefined;
+  const paperOptions = currentPapers ?? [];
   const hasPapers = paperOptions.length > 0;
   const overallPaperScope = useResource(
     async (signal) =>
@@ -118,6 +130,19 @@ export function Library({
     { domains: ["content", "learning", "settings", "recitation"] },
   );
   const selectedPaper = paperOptions.find((item) => item.id === paper);
+  const past =
+    bank === PAST_BANK
+      ? pastFilters(
+          currentPapers,
+          paper,
+          overallPaperScope.data?.key === paperKey
+            ? overallPaperScope.data.stats.total
+            : undefined,
+        )
+      : undefined;
+  const paperLabel = paper
+    ? (past?.label ?? selectedPaper?.name ?? "指定套卷")
+    : "";
   const [chapter, setChapter] = useState(initial.get("chapter") ?? "");
   const [type, setType] = useState(initial.get("type") ?? "");
   const [filter, setFilter] = useState(() => {
@@ -143,6 +168,12 @@ export function Library({
   const [search, setSearch] = useState(initial.get("q") ?? "");
   const [query, setQuery] = useState(initial.get("q") ?? "");
   const [page, setPage] = useState(Number(initial.get("page")) || 1);
+  useEffect(() => {
+    if (past && past.available !== paper) {
+      setPaper(past.available);
+      setPage(1);
+    }
+  }, [past?.available, paper]);
   const [randomOpen, setRandomOpen] = useState(false);
   const [correctionRandom, setCorrectionRandom] = useState(true);
   const bankReview =
@@ -300,7 +331,10 @@ export function Library({
   const countSubject = countSubjects?.find((item) => item.id === subject);
   const countLabel = (value: number | undefined) => value ?? "—";
   const scopeCatalog = countCatalog ?? catalog;
-  const selectedBank = scopeCatalog.banks.find((item) => item.id === bank);
+  const banks = scopeCatalog.banks.filter(
+    (item) => item.id !== PAST_BANK || catalog.banks.some((b) => b.id === PAST_BANK && b.count > 0),
+  );
+  const selectedBank = banks.find((item) => item.id === bank);
   const subjects = selectedBank?.subjects ?? scopeCatalog.subjects;
   const subjectChoices = [
     {
@@ -324,6 +358,7 @@ export function Library({
     : !!selectedBank &&
       selectedBank.subjects.every((item) => item.chapters.length === 0);
 
+  const hideChapter = !!past && (!subject || !chapters.length);
   const canRecite = fresh && data?.recitationAvailable;
 
   const practiceParams = useMemo(
@@ -383,17 +418,23 @@ export function Library({
         ? "题库练习"
         : "全部来源";
   const bankLabel = selectedBank?.name ?? selectedPaper?.bank ?? "全部题库";
-  const subjectLabel = selectedSubject?.name ?? selectedPaper?.subject ?? "全部科目";
+  const subjectLabel =
+    selectedSubject?.name || selectedPaper?.subject || "全部科目";
   const randomScopeLabels = [
     ...(kind === "wrong"
       ? [sourceLabel, ...(selectedExam ? [selectedExam.title] : [])]
       : []),
     bankLabel,
     subjectLabel,
-    ...(paper ? [selectedPaper?.name ?? "指定套卷"] : []),
-    chapter === UNCHAPTERED || scopeUnchaptered
-      ? "不分章节"
-      : (chapters.find((item) => item.id === chapter)?.name ?? "全部章节"),
+    ...(paperLabel ? [paperLabel] : []),
+    ...(hideChapter
+      ? []
+      : [
+          chapter === UNCHAPTERED || scopeUnchaptered
+            ? "不分章节"
+            : (chapters.find((item) => item.id === chapter)?.name ??
+              "全部章节"),
+        ]),
     type ? typeLabels[type as keyof typeof typeLabels] : "全部题型",
     ...(query ? [`搜索：${query}`] : []),
     ...(!correctionScope && !["all", "unattempted"].includes(filter)
@@ -407,7 +448,7 @@ export function Library({
   const selectSubject = (id: string) => {
     change(setSubject, id);
     setChapter("");
-    setPaper("");
+    if (!past) setPaper("");
   };
   return (
     <>
@@ -441,7 +482,11 @@ export function Library({
         aria-label="筛选题目"
         data-scope={kind}
       >
-        <div className="library-filter-grid">
+        <div
+          className="library-filter-grid"
+          data-past={past ? true : undefined}
+          data-hide-chapter={hideChapter || undefined}
+        >
           <div className="library-filter-row library-context">
             <ScopeSelect
               label="题库"
@@ -452,9 +497,11 @@ export function Library({
                   name: "全部题库",
                   count: countLabel(countCatalog?.total),
                 },
-                ...scopeCatalog.banks.map((item) => ({
+                ...banks.map((item, index) => ({
                   id: item.id,
                   name: item.name,
+                  icon: item.id === PAST_BANK ? <PastExamMark /> : undefined,
+                  separatorBefore: banks[index - 1]?.id === PAST_BANK,
                   count: countLabel(
                     countCatalog?.banks.find((entry) => entry.id === item.id)
                       ?.count,
@@ -463,6 +510,7 @@ export function Library({
               ]}
               onChange={(nextBank) => {
                 setBank(nextBank);
+                setPaper("");
                 selectSubject("");
               }}
             />
@@ -472,23 +520,33 @@ export function Library({
               options={subjectChoices}
               onChange={selectSubject}
             />
-            <PaperSelect
-              papers={paperOptions}
-              value={paper}
-              bank={bank}
-              subject={subject}
-              overall={
-                overallPaperScope.data?.key === paperKey
-                  ? overallPaperScope.data.stats
-                  : undefined
-              }
-              loading={papers.loading}
-              onChange={(nextPaper) => {
-                setPaper(nextPaper);
-                setChapter("");
-                setPage(1);
-              }}
-            />
+            {past ? (
+              <ScopeSelect
+                label="年份与批次"
+                value={past.available}
+                options={past.options}
+                disabled={!currentPapers}
+                onChange={(period) => change(setPaper, period)}
+              />
+            ) : (
+              <PaperSelect
+                papers={paperOptions}
+                value={paper}
+                bank={bank}
+                subject={subject}
+                overall={
+                  overallPaperScope.data?.key === paperKey
+                    ? overallPaperScope.data.stats
+                    : undefined
+                }
+                loading={papers.loading}
+                onChange={(nextPaper) => {
+                  setPaper(nextPaper);
+                  setChapter("");
+                  setPage(1);
+                }}
+              />
+            )}
             {kind === "wrong" && (
               <>
                 <TextField
@@ -536,37 +594,40 @@ export function Library({
             )}
           </div>
           <div className="library-filter-row library-refinements">
-            <TextField
-              size="small"
-              select
-              label="章节"
-              slotProps={{
-                select: { displayEmpty: true },
-                inputLabel: { shrink: true },
-              }}
-              value={scopeUnchaptered ? "" : chapter}
-              onChange={(e) => change(setChapter, e.target.value)}
-              disabled={!subject || scopeUnchaptered}
-            >
-              <MenuItem value="">
-                {scopeUnchaptered ? "不分章节" : "全部章节（可选）"}
-              </MenuItem>
-              {unchapteredCount > 0 && !scopeUnchaptered && (
-                <MenuItem value={UNCHAPTERED}>
-                  不分章节 ({countLabel(countSubject?.unchapteredCount)})
+            {!hideChapter && (
+              <TextField
+                size="small"
+                select
+                label="章节"
+                slotProps={{
+                  select: { displayEmpty: true },
+                  inputLabel: { shrink: true },
+                }}
+                value={scopeUnchaptered ? "" : chapter}
+                onChange={(e) => change(setChapter, e.target.value)}
+                disabled={!subject || scopeUnchaptered}
+              >
+                <MenuItem value="">
+                  {scopeUnchaptered ? "不分章节" : "全部章节（可选）"}
                 </MenuItem>
-              )}
-              {chapters.map((item) => (
-                <MenuItem key={item.id} value={item.id}>
-                  {item.name} (
-                  {countLabel(
-                    countSubject?.chapters.find((value) => value.id === item.id)
-                      ?.count,
-                  )}
-                  )
-                </MenuItem>
-              ))}
-            </TextField>
+                {unchapteredCount > 0 && !scopeUnchaptered && (
+                  <MenuItem value={UNCHAPTERED}>
+                    不分章节 ({countLabel(countSubject?.unchapteredCount)})
+                  </MenuItem>
+                )}
+                {chapters.map((item) => (
+                  <MenuItem key={item.id} value={item.id}>
+                    {item.name} (
+                    {countLabel(
+                      countSubject?.chapters.find(
+                        (value) => value.id === item.id,
+                      )?.count,
+                    )}
+                    )
+                  </MenuItem>
+                ))}
+              </TextField>
+            )}
             <TextField
               size="small"
               select
@@ -640,7 +701,7 @@ export function Library({
           label={[
             bankLabel,
             subjectLabel,
-            selectedPaper?.name,
+            paperLabel,
             chapters.find((item) => item.id === chapter)?.name,
             chapter === UNCHAPTERED ? "不分章节" : undefined,
             type ? typeLabels[type as keyof typeof typeLabels] : undefined,
@@ -650,7 +711,7 @@ export function Library({
             .join(" · ")}
         />
       )}
-      {scopeUnchaptered && (
+      {!past && scopeUnchaptered && (
         <div className="chapter-scope-note">
           {selectedSubject ? "本科目不分章节" : "本题库不分章节"}
           ，可以直接开始练习。
@@ -725,7 +786,9 @@ export function Library({
                   detail={
                     kind === "wrong"
                       ? "换个筛选条件，或开始一次新的练习。"
-                      : "调整套卷、科目或搜索关键词再试试。"
+                      : past
+                        ? "调整年份、批次、科目或搜索关键词再试试。"
+                        : "调整套卷、科目或搜索关键词再试试。"
                   }
                 />
               ) : (

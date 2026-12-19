@@ -128,6 +128,9 @@
 .scope-select {
   container: scope-select / inline-size;
 }
+.scope-select [data-slot="select-value"] {
+  min-width: 0;
+}
 @container scope-select (max-width: 14rem) {
   .scope-trigger-count {
     display: none;
@@ -333,6 +336,8 @@
   color: var(--muted-foreground);
 }
 @container (max-width: 39.999rem) {
+  .library-filter-grid[data-past] .library-context > :nth-child(3),
+  .library-filter-grid[data-past] .library-context > :nth-child(4):last-child,
   .library-context > .paper-progress-field {
     grid-column: 1 / -1;
   }
@@ -345,7 +350,7 @@
       );
     row-gap: 16px;
   }
-  .library-filter-grid:has(.library-context > :nth-child(5)) {
+  .library-filter-grid:not([data-past]):has(.library-context > :nth-child(5)) {
     grid-template-columns:
       minmax(0, 1.2fr) minmax(0, 1fr) minmax(10rem, 1fr) minmax(0, 0.8fr)
       minmax(0, 1.3fr);
@@ -361,5 +366,33 @@
   }
   .library-search {
     grid-column: 4 / -1;
+  }
+  .library-filter-grid[data-past] .library-context {
+    gap: inherit;
+  }
+  .library-filter-grid[data-past]:has(
+      .library-context > :nth-child(4):last-child
+    ) {
+    grid-template-columns:
+      minmax(0, 1.15fr) minmax(0, 1fr) minmax(0, 1.6fr)
+      minmax(0, 1fr);
+  }
+  .library-filter-grid[data-past]
+    .library-context:has(> :nth-child(5))
+    > :nth-child(4) {
+    grid-column: 1 / 3;
+  }
+  .library-filter-grid[data-past]
+    .library-context:has(> :nth-child(5))
+    > :nth-child(3),
+  .library-filter-grid[data-past] .library-context > :nth-child(5),
+  .library-filter-grid[data-hide-chapter] .library-search {
+    grid-column: 3 / -1;
+  }
+}
+
+@container (max-width: 39.999rem) {
+  .library-filter-grid[data-past]:not([data-hide-chapter]) .library-search {
+    grid-column: 2;
   }
 }

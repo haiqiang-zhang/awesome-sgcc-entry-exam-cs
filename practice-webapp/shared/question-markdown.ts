@@ -74,6 +74,8 @@ function expandSource(raw: Record<string, any>): QuestionSource {
       ? { simulationPaperId: raw.simulationPaperId }
       : {}),
     ...(raw.exam ? {exam: raw.exam} : {}),
+    ...(raw.examYear !== undefined ? { examYear: raw.examYear } : {}),
+    ...(raw.examBatch !== undefined ? { examBatch: raw.examBatch } : {}),
     file: raw.file,
     pages: raw.pages,
     ...(raw.answerFile !== undefined ? { answerFile: raw.answerFile } : {}),
@@ -126,6 +128,8 @@ function slimSource(
   if (source.simulationPaperId !== undefined)
     out.simulationPaperId = source.simulationPaperId;
   if (source.exam) out.exam = source.exam;
+  if (source.examYear !== undefined) out.examYear = source.examYear;
+  if (source.examBatch !== undefined) out.examBatch = source.examBatch;
   out.file = source.file;
   out.pages = source.pages;
   if (source.paper !== undefined) out.paper = source.paper;
@@ -629,6 +633,15 @@ export function validateSingleQuestion(q: Question): {
     q.source,
     ...(Array.isArray(q.sources) ? q.sources : []),
   ]) {
+    if (
+      source?.examYear !== undefined &&
+      (!Number.isInteger(source.examYear) ||
+        source.examYear < 2000 ||
+        source.examYear > 2099)
+    )
+      errors.push(`${idLabel}: 真题年份无效`);
+    if (source?.examBatch !== undefined && ![1, 2].includes(source.examBatch))
+      errors.push(`${idLabel}: 真题批次无效`);
     if (
       source?.printedPaper !== undefined &&
       (!Number.isSafeInteger(source.printedPaper) || source.printedPaper < 1)

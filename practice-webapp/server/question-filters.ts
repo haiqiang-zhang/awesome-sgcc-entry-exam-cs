@@ -1,4 +1,5 @@
 import type { QuestionFilters } from "./repository.ts";
+import { isPastId } from "../shared/past-exams.ts";
 import { HttpError } from "./errors.ts";
 import { ATTEMPT_STATUSES, type AttemptStatus } from "../shared/practice.ts";
 import {
@@ -84,7 +85,11 @@ export function parseQuestionFilters(
     throw new HttpError(400, "模考记录编号无效");
   if (options.type && !QUESTION_TYPES.has(options.type))
     throw new HttpError(400, "题型无效");
-  if (options.paperId && !/^paper-[a-f0-9]{24}$/.test(options.paperId))
+  if (
+    options.paperId &&
+    !isPastId(options.paperId) &&
+    !/^paper-[a-f0-9]{24}$/.test(options.paperId)
+  )
     throw new HttpError(400, "套卷编号无效");
   if (options.filter && !FILTERS.has(options.filter))
     throw new HttpError(400, "筛选条件无效");

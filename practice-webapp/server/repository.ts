@@ -30,6 +30,7 @@ import {
   sourceInPaper,
   type QuestionClassification,
 } from "../shared/question-sources.ts";
+import { PAST_BANK, pastExamLabels } from "../shared/past-exams.ts";
 import { indexQuestionPapers, type IndexedPaper } from "./question-papers.ts";
 import {
   belongsToBank,
@@ -1114,7 +1115,9 @@ export class Repository {
       }
     }
     const result: Catalog = {
-      banks,
+      banks: banks.sort(
+        (a, b) => Number(b.id === PAST_BANK) - Number(a.id === PAST_BANK),
+      ),
       subjects,
       total: questions.length,
       needsReview: questions.filter((q) => q.quality === "needs-review").length,
@@ -1282,7 +1285,7 @@ export class Repository {
   ): QuestionPaperProgress[] {
     const entries = [...this.paperIndex().values()].filter(
       ({ paper }) =>
-        (!options.bankId || paper.bankId === options.bankId) &&
+        (options.bankId ? paper.bankId === options.bankId : paper.bankId !== PAST_BANK) &&
         (!options.subjectId || !paper.subjectId || paper.subjectId === options.subjectId),
     );
     if (!entries.length) return [];
@@ -1540,6 +1543,9 @@ export class Repository {
       ...(readIds?.has(q.id) && inRecitationScope(q, targets, scope) ? { recitationRead: true } : {}),
       id: q.id,
       banks: q.banks,
+      ...(belongsToBank(q, PAST_BANK)
+        ? { pastExamLabels: pastExamLabels(q) }
+        : {}),
       subjectId: q.subjectId,
       subject: q.subject,
       chapterId: q.chapterId,

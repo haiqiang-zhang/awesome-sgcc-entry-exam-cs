@@ -1,3 +1,4 @@
+import { PAST_BANK, pastPeriods } from "./past-exams.ts";
 import { questionBanks } from "./question-banks.ts";
 import { mergedSelection } from "./practice.ts";
 import type {
@@ -40,6 +41,8 @@ function sameEdition(a: QuestionSource, b: QuestionSource): boolean {
     return false;
   const fields = [
     "bankId",
+    "examYear",
+    "examBatch",
     "answerFile",
     "answerPages",
     "answerSheet",
@@ -96,6 +99,8 @@ export function questionSourceGroups(q: Question): QuestionSourceGroup[] {
       bank?.id,
       source.file,
       source.pages,
+      source.examYear,
+      source.examBatch,
       source.answerFile,
       source.answerPages,
       source.answerSheet,
@@ -136,6 +141,10 @@ export function sourceInPaper(q: Question, paper: QuestionPaper) {
   const group = questionSourceGroups(q).find(
     (group) => group.bank?.id === paper.bankId,
   );
+  if (paper.bankId === PAST_BANK)
+    return group?.entries.find(({ source }) =>
+      pastPeriods(source).some((p) => p.id === paper.id),
+    )?.source;
   return group?.entries.find(
     ({ source }) =>
       source.paper === paper.number &&

@@ -1,9 +1,10 @@
-import { useId } from "react";
+import { Fragment, useId, type ReactNode } from "react";
 import { Label } from "../components/ui/label";
 import {
   Select,
   SelectContent,
   SelectItem,
+  SelectSeparator,
   SelectTrigger,
   SelectValue,
 } from "../components/ui/select";
@@ -12,11 +13,19 @@ export function ScopeSelect({
   label,
   value,
   options,
+  disabled,
   onChange,
 }: {
   label: string;
   value: string;
-  options: { id: string; name: string; count?: number | string }[];
+  options: {
+    id: string;
+    name: string;
+    count?: number | string;
+    icon?: ReactNode;
+    separatorBefore?: boolean;
+  }[];
+  disabled?: boolean;
   onChange: (id: string) => void;
 }) {
   const id = useId();
@@ -28,6 +37,7 @@ export function ScopeSelect({
         {label}
       </Label>
       <Select
+        disabled={disabled}
         value={":" + value}
         onValueChange={(key) => onChange(key.slice(1))}
       >
@@ -36,7 +46,8 @@ export function ScopeSelect({
           aria-labelledby={id}
           className="w-full min-w-0"
         >
-          <SelectValue className="min-w-0">
+          <SelectValue>
+            {selected?.icon}
             <span className="truncate" title={selected?.name}>
               {selected?.name}
             </span>
@@ -49,19 +60,21 @@ export function ScopeSelect({
         </SelectTrigger>
         <SelectContent position="popper" align="start" className="scope-menu">
           {options.map((option) => (
-            <SelectItem
-              key={option.id}
-              value={":" + option.id}
-              textValue={option.name}
-            >
-              <span className="scope-option-name">{option.name}</span>
-              {option.count !== undefined && (
-                <span className="scope-option-count">
-                  <span className="sr-only"> · </span>
-                  {option.count} 道
+            <Fragment key={option.id}>
+              {option.separatorBefore && <SelectSeparator />}
+              <SelectItem value={":" + option.id} textValue={option.name}>
+                <span className="scope-option-name">
+                  {option.icon}
+                  {option.name}
                 </span>
-              )}
-            </SelectItem>
+                {option.count !== undefined && (
+                  <span className="scope-option-count">
+                    <span className="sr-only"> · </span>
+                    {option.count} 道
+                  </span>
+                )}
+              </SelectItem>
+            </Fragment>
           ))}
         </SelectContent>
       </Select>

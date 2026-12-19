@@ -1,8 +1,10 @@
+import { PastExamMark } from "./PastExamMark";
+import { PAST_BANK, pastExamLabels } from "../../shared/past-exams";
 import { paperBankName } from "../../shared/paper-titles";
 import { questionBanks } from "../../shared/question-banks";
 import { BookOpen, ChevronRight, FileText } from "lucide-react";
 import { Badge } from "./ui/badge";
-import type { Question, QuestionState } from "../../shared/types";
+import type { Question, QuestionListItem, QuestionState } from "../../shared/types";
 import { learningOutcome } from "../../shared/learning-status";
 import { LearningStatusChip } from "./LearningStatusChip";
 import { QuestionTypeBadge } from "./QuestionTypeBadge";
@@ -30,9 +32,9 @@ export function QuestionAttributes({
   summary = false,
 }: {
   question: Pick<
-    Question,
-    "type" | "banks" | "subject" | "chapter" | "answerStatus" | "quality"
-  > & { review?: Pick<NonNullable<Question["review"]>, "sourceChecked"> };
+    QuestionListItem,
+    "type" | "banks" | "subject" | "chapter" | "answerStatus" | "quality" | "review" | "pastExamLabels"
+  >;
   summary?: boolean;
 }) {
   const needsProofread =
@@ -44,7 +46,7 @@ export function QuestionAttributes({
         {summary && (
           <>
             <span>{q.subject}</span>
-            <span>{q.chapter ?? "不分章节"}</span>
+            {(q.chapter || !q.pastExamLabels?.length) && <span>{q.chapter ?? "不分章节"}</span>}
           </>
         )}
         <AnswerStatusBadge status={q.answerStatus} />
@@ -59,8 +61,9 @@ export function QuestionAttributes({
 export function QuestionBankLabels({
   question,
 }: {
-  question: Pick<Question, "banks">;
+  question: Question | Pick<QuestionListItem, "banks" | "pastExamLabels">;
 }) {
+  const dates = "source" in question ? pastExamLabels(question) : question.pastExamLabels;
   return (
     <div
       className="question-meta question-bank-membership"
@@ -76,8 +79,12 @@ export function QuestionBankLabels({
             variant="outline"
             className="max-w-full whitespace-normal"
           >
+            {bank.id === PAST_BANK && <PastExamMark />}
             {paperBankName(bank)}
           </Badge>
+        ))}
+        {dates?.map((label) => (
+          <Badge key={label} variant="secondary">{label}</Badge>
         ))}
       </div>
     </div>

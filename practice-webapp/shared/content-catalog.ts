@@ -1,4 +1,5 @@
 export const BANK_NAMES: Record<string, string> = {
+  "past-exams": "历年真题",
   hengzhen: "衡真题库",
   "mock-exams": "模考题目",
   "simulation-vivi-sprint-1": "vivi冲刺模拟卷1",

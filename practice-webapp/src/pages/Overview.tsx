@@ -1,3 +1,5 @@
+import { PAST_BANK } from "../../shared/past-exams";
+import { PastExamMark } from "../components/PastExamMark";
 import { PageHeaderContent } from "../components/PageHeaderContent";
 import type { ReactNode } from "react";
 import { Progress } from "@/components/ui/progress";
@@ -204,14 +206,14 @@ export function Overview({
       <section className="overview-banks" aria-labelledby="my-banks-title">
         <h2 id="my-banks-title">我的题库</h2>
         <div className="overview-bank-index">
-          {catalog.banks.map((bank) => (
+          {catalog.banks.filter((bank) => bank.count > 0).map((bank) => (
             <Button
               variant="outline"
               className="h-auto min-h-10 min-w-0 flex-wrap justify-start text-left"
               key={bank.id}
               onClick={() => navigate("library", { bank: bank.id })}
             >
-              <BookOpen size={14} />
+              {bank.id === PAST_BANK ? <PastExamMark /> : <BookOpen size={14} />}
               <strong>{bank.name}</strong>
               <small>
                 {bank.count.toLocaleString()} 道 · {bank.subjects.length} 科

@@ -86,6 +86,8 @@ import { usePracticeRound } from "../practice/usePracticeRound";
 import { practiceEntry } from "../practice/entry";
 import { usePracticeQuestion } from "../practice/usePracticeQuestion";
 import { usePwa } from "../pwa/PwaProvider";
+import { PAST_BANK } from "../../shared/past-exams";
+import { pastFilters } from "../questions/past-filters";
 import { browseOrigin } from "../questions/browse-navigation";
 import { useQuestionNavigation } from "../questions/useQuestionNavigation";
 
@@ -196,6 +198,11 @@ export function Practice({
     { domains: ["content"] },
   );
   const selectedPaper = paperOptions.data?.find((item) => item.id === paper);
+  const paperLabel = paper
+    ? bank === PAST_BANK
+      ? pastFilters(paperOptions.data, paper).label
+      : (selectedPaper?.name ?? "指定套卷")
+    : "";
   const chapter = coverage ? "" : effectiveParams.get("chapter") || "";
   const filter = coverage ? "all" : effectiveParams.get("filter") || "all";
   const reviewSource = coverage
@@ -688,8 +695,8 @@ export function Practice({
       ? [scopeExams.data?.find((item) => item.id === exam)?.title ?? "指定模考"]
       : []),
     selectedBank?.name ?? selectedPaper?.bank ?? "全部题库",
-    selectedSubject?.name ?? selectedPaper?.subject ?? "全部科目",
-    ...(paper ? [selectedPaper?.name ?? "指定套卷"] : []),
+    selectedSubject?.name || selectedPaper?.subject || "全部科目",
+    ...(paperLabel ? [paperLabel] : []),
     ...(chapter
       ? [
           selectedSubject?.chapters.find((item) => item.id === chapter)?.name ??
@@ -906,7 +913,7 @@ export function Practice({
     (q.type === "multiple" || q.answer.length === 1) &&
     isGradeableAnswerStatus(q.answerStatus) &&
     q.type !== "short";
-  const paperReference = selectedPaper && !embedded && (reciting || result?.questionId === q.id) && (
+  const paperReference = bank !== PAST_BANK && selectedPaper && !embedded && (reciting || result?.questionId === q.id) && (
     <PaperAnswerReference question={q} paper={selectedPaper} canGrade={canGrade} />
   );
   const toggle = (key: string) => {
@@ -964,13 +971,11 @@ export function Practice({
               >
                 <h1>{currentBank?.name ?? selectedPaper?.bank ?? "全部题库"}</h1>
                 <div className="practice-context-topic">
-                  <span>{selectedPaper?.subject ?? q.subject}</span>
-                  {paper && (
-                    <span className="practice-paper-label">
-                      {selectedPaper?.name ?? "指定套卷"}
-                    </span>
+                  <span>{selectedPaper?.subject || q.subject}</span>
+                  {paperLabel && (
+                    <span className="practice-paper-label">{paperLabel}</span>
                   )}
-                  {q.chapter && (!selectedPaper || selectedPaper.subjectId === q.subjectId) && (
+                  {q.chapter && (bank === PAST_BANK || !selectedPaper || selectedPaper.subjectId === q.subjectId) && (
                     <span className="practice-chapter">{q.chapter}</span>
                   )}
                 </div>

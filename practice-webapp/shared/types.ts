@@ -14,6 +14,8 @@ export interface QuestionBank {
   name: string;
 }
 export interface QuestionSource {
+  examYear?: number;
+  examBatch?: 1 | 2;
   simulationPaperId?: string;
   /** Paper-specific metadata is kept with its question, including any variant wording. */
   exam?: {
@@ -167,6 +169,7 @@ export type QuestionListItem = Pick<
   | "quality"
   | "answerStatus"
 > & {
+  pastExamLabels?: string[];
   recitationRead?: boolean;
   review?: Pick<NonNullable<Question["review"]>, "sourceChecked">;
   state: QuestionState;

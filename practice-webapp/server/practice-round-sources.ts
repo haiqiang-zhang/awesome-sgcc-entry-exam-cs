@@ -143,7 +143,7 @@ function createFilteredRoundPlan(
         : []),
     ...(p.exam ? [examLabel(repo, p.exam) ?? "指定模考"] : []),
     bank?.name ?? paper?.bank ?? "全部题库",
-    subject?.name ?? paper?.subject ?? "全部科目",
+    subject?.name || paper?.subject || "全部科目",
     ...(p.paper ? [paper?.name ?? "指定套卷"] : []),
     ...(p.chapter
       ? [
@@ -237,7 +237,7 @@ export function repairPaperRoundLabels(repo: Repository): void {
       (labels[i - 2] === "全部题库" || labels[i - 1] === "全部科目"));
     if (index < 0) return [];
     if (labels[index - 2] === "全部题库") labels[index - 2] = paper.bank;
-    if (labels[index - 1] === "全部科目") labels[index - 1] = paper.subject;
+    if (paper.subject && labels[index - 1] === "全部科目") labels[index - 1] = paper.subject;
     return [{ id: row.id, previous: row.scope_labels, labels }];
   });
   if (!changes.length) return;

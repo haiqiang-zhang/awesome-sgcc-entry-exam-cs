@@ -1,0 +1,59 @@
+.past-exam-mark {
+  flex: none;
+  width: 18px;
+  height: 20px;
+  pointer-events: none;
+}
+
+.scope-option-name:has(.past-exam-mark) {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.scope-select [data-slot="select-trigger"]:has(.past-exam-mark),
+.scope-menu [data-slot="select-item"]:has(.past-exam-mark),
+.overview-bank-index button:has(.past-exam-mark),
+.question-bank-chips [data-slot="badge"]:has(.past-exam-mark) {
+  color: #105b47;
+  font-weight: 600;
+}
+
+.scope-select [data-slot="select-trigger"]:has(.past-exam-mark),
+.overview-bank-index button:has(.past-exam-mark),
+.question-bank-chips [data-slot="badge"]:has(.past-exam-mark) {
+  background-color: #eff8f4;
+  border-color: #c5e1d5;
+}
+
+.scope-select [data-slot="select-trigger"]:has(.past-exam-mark):is(:hover, [data-state="open"]),
+.overview-bank-index button:has(.past-exam-mark):hover,
+.scope-menu [data-slot="select-item"]:has(.past-exam-mark)[data-highlighted] {
+  background-color: #def1e8;
+}
+
+.scope-menu [data-slot="select-item"]:has(.past-exam-mark)[data-state="checked"]:not([data-highlighted]) {
+  background-color: #eff8f4;
+}
+
+.scope-select [data-slot="select-trigger"]:has(.past-exam-mark) .scope-trigger-count,
+.scope-menu [data-slot="select-item"]:has(.past-exam-mark) .scope-option-count,
+.overview-bank-index button:has(.past-exam-mark) small {
+  color: #486e61;
+  font-weight: 400;
+}
+
+.question-bank-chips .past-exam-mark {
+  width: 13px;
+  height: 15px;
+}
+
+@container scope-select (max-width: 10rem) {
+  .scope-select [data-slot="select-trigger"]:has(.past-exam-mark) {
+    padding-inline: 9px;
+    gap: 4px;
+  }
+  .scope-select [data-slot="select-value"]:has(.past-exam-mark) {
+    gap: 5px;
+  }
+}

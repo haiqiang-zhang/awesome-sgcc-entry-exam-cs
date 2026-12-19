@@ -36,15 +36,21 @@
     <div id="root">
       <div class="launch-screen" role="status">
         <img
-          class="launch-screen__logo"
-          src="/grid-logo.svg"
-          width="68"
-          height="68"
+          class="launch-screen__scene"
+          src="/icons/launch-scene.svg"
+          width="252"
+          height="190"
+          fetchpriority="high"
           alt=""
         />
-        <strong>SGCC 刷题</strong>
+        <strong
+          ><img src="/grid-logo.svg" width="32" height="32" alt="" />SGCC
+          刷题</strong
+        >
+        <div class="launch-screen__dots" aria-hidden="true">
+          <i></i><i></i><i></i>
+        </div>
         <span>正在加载题库…</span>
-        <div class="launch-screen__bar" aria-hidden="true"></div>
       </div>
     </div>
     <noscript>请启用 JavaScript 以打开学习平台。</noscript>

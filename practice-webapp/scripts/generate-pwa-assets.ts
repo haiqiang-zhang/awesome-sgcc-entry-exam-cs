@@ -1,5 +1,6 @@
 import { copyFile, mkdir, readFile, writeFile } from "node:fs/promises";
 import sharp from "sharp";
+import { launchScene } from "./launch-scene.ts";
 import { LAUNCH_BACKGROUND } from "../shared/pwa-brand.ts";
 
 const logo = await readFile(
@@ -7,6 +8,7 @@ const logo = await readFile(
 );
 const icons = new URL("../public/icons/", import.meta.url);
 await mkdir(icons, { recursive: true });
+await writeFile(new URL("launch-scene.svg", icons), launchScene);
 
 for (const size of [180, 192, 512, 1024]) {
   const markSize = size === 180 ? 116 : Math.round(size * 0.64);

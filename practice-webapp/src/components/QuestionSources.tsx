@@ -1,4 +1,5 @@
 import { FileText } from "lucide-react";
+import { PAST_BANK, pastLabel } from "../../shared/past-exams";
 import { paperBankName, paperTitle } from "../../shared/paper-titles";
 import type {
   Question,
@@ -57,7 +58,7 @@ export function QuestionSources({ question: q }: { question: QuestionDetail }) {
                 entry={entry}
                 bankId={bank?.id}
                 titles={q.simulationTitles}
-                showFile={entries.length > 1}
+                showFile={entries.length > 1 || bank?.id === PAST_BANK}
               />
             ))}
           </div>
@@ -82,9 +83,11 @@ function SourceRecord({
   const number = source.printedQuestionNumber ?? source.originalNumber;
   const title = source.simulationPaperId && titles?.[source.simulationPaperId];
   const file =
-    source.paperScope === "mixed"
-      ? paperTitle(bankId ?? "", source.file.replace(/\.pdf$/i, ""))
-      : source.file;
+    bankId === PAST_BANK
+      ? pastLabel(String(source.examYear ?? "unknown"), String(source.examBatch ?? ""))
+      : source.paperScope === "mixed"
+        ? paperTitle(bankId ?? "", source.file.replace(/\.pdf$/i, ""))
+        : source.file;
   const showName =
     showFile || source.simulationPaperId || source.paperScope === "mixed";
   const parts = [

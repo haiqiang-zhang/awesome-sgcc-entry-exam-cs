@@ -3,52 +3,86 @@
   inset: 0;
   z-index: 1301;
   display: flex;
-  align-items: center;
-  justify-content: center;
   flex-direction: column;
+  align-items: center;
+  overflow: auto;
+  box-sizing: border-box;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right)
+    env(safe-area-inset-bottom) env(safe-area-inset-left);
+  background: linear-gradient(#f6f5f1, #fcfbf8, #f3f1eb);
+  color: #63646a;
   font:
     14px/1.4 system-ui,
     "PingFang SC",
     "Microsoft YaHei",
     sans-serif;
-  color: #63716d;
-  background: #fff;
+  text-align: center;
 }
-.launch-screen__logo {
-  width: 68px;
-  height: 68px;
+.launch-screen::before,
+.launch-screen::after {
+  content: "";
+  flex: 4 0 10px;
+}
+.launch-screen::after {
+  flex-grow: 5;
+}
+.launch-screen > * {
+  flex: none;
+}
+.launch-screen__scene {
+  width: min(252px, 80%, 50vh);
+  height: auto;
 }
 .launch-screen strong {
-  margin: 12px 0 8px;
-  font-size: 24px;
-  font-weight: 600;
-  color: #182b25;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #202328;
+  font-size: 23px;
+  font-weight: 700;
+  letter-spacing: -0.025em;
 }
-.launch-screen__bar {
-  width: 176px;
-  height: 4px;
-  margin-top: 22px;
-  border-radius: 4px;
-  overflow: hidden;
-  background: #e1eee9;
+.launch-screen__dots {
+  display: flex;
+  gap: 7px;
+  margin-top: 32px;
 }
-.launch-screen__bar::before {
-  display: block;
-  content: "";
-  width: 40%;
-  height: 100%;
-  background: #156450;
-  border-radius: inherit;
-  animation: sgcc-loading 1.3s ease-in-out infinite alternate;
+.launch-screen__dots i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #474a50;
+  animation: sgcc-pulse 1.2s ease-in-out infinite;
 }
-@keyframes sgcc-loading {
-  to {
-    transform: translateX(150%);
+.launch-screen__dots i:nth-child(2) {
+  animation-delay: -1s;
+}
+.launch-screen__dots i:nth-child(3) {
+  animation-delay: -0.8s;
+}
+.launch-screen span {
+  margin: 14px 24px 0;
+  animation: sgcc-status 0.3s 1.5s backwards;
+}
+@keyframes sgcc-pulse {
+  0%,
+  60%,
+  100% {
+    opacity: 0.25;
+  }
+  30% {
+    opacity: 1;
+    transform: translateY(-3px);
+  }
+}
+@keyframes sgcc-status {
+  from {
+    opacity: 0;
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .launch-screen__bar::before {
+  .launch-screen__dots i,
+  .launch-screen span {
     animation: none;
-    transform: translateX(75%);
   }
 }
