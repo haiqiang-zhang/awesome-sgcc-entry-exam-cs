@@ -8,6 +8,7 @@ import { startLocalServer } from "./local-server.mjs";
 import { linkedQuestionId } from "../shared/question-link.ts";
 
 const smoke = process.argv.includes("--sgcc-smoke");
+const macWindow = process.platform === "darwin";
 const smokePath = process.env.SGCC_DESKTOP_SMOKE_DATA;
 app.setName("SGCC Practice Desktop");
 if (smoke) {
@@ -42,17 +43,21 @@ const root = join(import.meta.dirname, "site");
 // Draw the loading screen before importing the server or indexing the bank.
 // It needs no local server, injected scripts, or access to file: URLs.
 async function loadingPage() {
-  const [styles, logo] = await Promise.all([
+  const [styles, logo, scene] = await Promise.all([
     readFile(join(root, "dist", "launch.css"), "utf8"),
     readFile(join(root, "dist", "grid-logo.svg"), "base64"),
+    readFile(join(root, "dist", "icons", "launch-scene.svg"), "base64"),
   ]);
   const html = `<!doctype html><html lang="zh-CN"><meta charset="utf-8">
     <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'">
-    <title>SGCC 刷题</title><style>${styles}</style>
+    <title>SGCC 刷题</title><style>${styles}
+      ${macWindow ? ".launch-screen { -webkit-app-region: drag; user-select: none; }" : ""}
+    </style>
     <div class="launch-screen" role="status">
-      <img class="launch-screen__logo" alt="" src="data:image/svg+xml;base64,${logo}">
-      <strong>SGCC 刷题</strong><span>正在加载本地题库…</span>
-      <div class="launch-screen__bar" aria-hidden="true"></div>
+      <img class="launch-screen__scene" alt="" width="252" height="190" src="data:image/svg+xml;base64,${scene}">
+      <strong><img alt="" width="32" height="32" src="data:image/svg+xml;base64,${logo}">SGCC 刷题</strong>
+      <div class="launch-screen__dots" aria-hidden="true"><i></i><i></i><i></i></div>
+      <span>正在加载本地题库…</span>
     </div></html>`;
   return "data:text/html;charset=utf-8," + encodeURIComponent(html);
 }
@@ -126,6 +131,12 @@ async function makeWindow() {
     height: 850,
     minWidth: 800,
     minHeight: 600,
+    // Keep AppKit's controls and expose their bounds through titlebar-area-*.
+    ...(macWindow && {
+      titleBarStyle: "hidden",
+      titleBarOverlay: true,
+      trafficLightPosition: { x: 16, y: 21 },
+    }),
     show: false,
     backgroundColor: "#ffffff",
     icon: join(resources, "icon.png"),
@@ -288,6 +299,23 @@ async function boot() {
       }
       await waitFor('.app-shell .exam-countdown[data-date="2099-12-31"]');
       await waitFor('.practice-layout [data-question-id="q-000001"]');
+      if (document.documentElement.classList.contains("mac-desktop") !== ${macWindow})
+        throw new Error("Incorrect desktop title bar");
+      if (${macWindow}) {
+        const header = await waitFor(".app-header");
+        const toggle = await waitFor(".window-navigation .sidebar-brand-trigger");
+        const back = await waitFor(".practice-back");
+        const x = toggle.getBoundingClientRect().left;
+        if (x < 80 || getComputedStyle(header).webkitAppRegion !== "drag" ||
+            [toggle, back].some(button => getComputedStyle(button).webkitAppRegion !== "no-drag"))
+          throw new Error("Window controls overlap or toolbar actions are not clickable");
+        toggle.click();
+        await waitFor('.app-shell[data-sidebar-collapsed="true"]');
+        if (toggle.getBoundingClientRect().left !== x)
+          throw new Error("Sidebar toggle moved when collapsed");
+        toggle.click();
+        await waitFor('.app-shell[data-sidebar-collapsed="false"]');
+      }
       const listed = await request("/api/questions?pageSize=1");
       const id = encodeURIComponent((listed.items ?? listed.questions)[0].id);
       const path = "/api/questions/" + id;

@@ -213,45 +213,90 @@ function AppShell({
     setOpenMobile(false);
     scrollAppToTop();
   };
+  const macWindow = document.documentElement.classList.contains("mac-desktop");
+  const sidebarTrigger = (
+    <SidebarTrigger
+      className="sidebar-brand-trigger"
+      aria-label={sidebarAction}
+      title={sidebarAction}
+      aria-controls="sidebar-navigation"
+      aria-expanded={open}
+    />
+  );
+  const header = !examReader && (
+    <header className="app-header">
+      {macWindow && !isMobile && (
+        <div className="window-navigation">
+          {sidebarTrigger}
+          {!mini && (
+            <button
+              type="button"
+              className="window-home"
+              aria-label="SGCC 刷题，返回学习总览"
+              onClick={() => go("overview")}
+            >
+              <img src="/grid-logo.svg" alt="" width={21} height={21} />
+              SGCC 刷题
+            </button>
+          )}
+        </div>
+      )}
+      <div className="page-toolbar">
+        {route !== "practice" && (
+          <h1 className="toolbar-title">{current}</h1>
+        )}
+        <div className="page-header-slot" ref={setHeaderSlot} />
+        {route === "practice" && (
+          <h1 className="toolbar-title practice-heading-fallback">
+            {current}
+          </h1>
+        )}
+      </div>
+      {offline && (
+        <div className="offline-banner" role="status">
+          {canReadOffline()
+            ? "已离线，可浏览已缓存的题目。提交、收藏和同步需要联网。"
+            : "已离线，请恢复网络连接后继续学习。"}
+        </div>
+      )}
+    </header>
+  );
   return (
     <div
       className={`app-shell ${route === "practice" ? "is-practicing" : ""} ${examReader ? "is-examining" : ""}`}
       data-sidebar-collapsed={mini}
     >
+      {macWindow && header}
       {!examReader && !isMobile && (
         <Sidebar collapsible="icon">
-          <SidebarHeader className="sidebar-brand-row">
-            <SidebarMenu>
-              <SidebarMenuItem>
-                <SidebarMenuButton
-                  className="nav-brand"
-                  size="lg"
-                  tooltip="SGCC Entry Exam 学习平台"
-                  aria-label="SGCC Entry Exam 学习平台"
-                  onClick={() => go("overview")}
-                >
-                  <img
-                    className="app-grid-logo shrink-0"
-                    src="/grid-logo.svg"
-                    alt=""
-                    width={28}
-                    height={28}
-                  />
-                  <span className="brand-name">
-                    <strong>SGCC Entry Exam</strong>
-                    <small>学习平台</small>
-                  </span>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
-            </SidebarMenu>
-            <SidebarTrigger
-              className="sidebar-brand-trigger"
-              aria-label={sidebarAction}
-              title={sidebarAction}
-              aria-controls="sidebar-navigation"
-              aria-expanded={open}
-            />
-          </SidebarHeader>
+          {!macWindow && (
+            <SidebarHeader className="sidebar-brand-row">
+              <SidebarMenu>
+                <SidebarMenuItem>
+                  <SidebarMenuButton
+                    className="nav-brand"
+                    size="lg"
+                    tooltip="SGCC Entry Exam 学习平台"
+                    aria-label="SGCC Entry Exam 学习平台"
+                    onClick={() => go("overview")}
+                  >
+                    <img
+                      className="app-grid-logo shrink-0"
+                      src="/grid-logo.svg"
+                      alt=""
+                      width={28}
+                      height={28}
+                    />
+                    <span className="brand-name">
+                      <strong>SGCC Entry Exam</strong>
+                      <small>学习平台</small>
+                    </span>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              </SidebarMenu>
+              {sidebarTrigger}
+            </SidebarHeader>
+          )}
           <SidebarContent>
             <nav id="sidebar-navigation" aria-label="主导航">
               {navigationGroups.map((group) => (
@@ -329,28 +374,7 @@ function AppShell({
         </Sidebar>
       )}
       <SidebarInset className="main-shell">
-        {!examReader && (
-          <header className="app-header">
-            <div className="page-toolbar">
-              {route !== "practice" && (
-                <h1 className="toolbar-title">{current}</h1>
-              )}
-              <div className="page-header-slot" ref={setHeaderSlot} />
-              {route === "practice" && (
-                <h1 className="toolbar-title practice-heading-fallback">
-                  {current}
-                </h1>
-              )}
-            </div>
-            {offline && (
-              <div className="offline-banner" role="status">
-                {canReadOffline()
-                  ? "已离线，可浏览已缓存的题目。提交、收藏和同步需要联网。"
-                  : "已离线，请恢复网络连接后继续学习。"}
-              </div>
-            )}
-          </header>
-        )}
+        {!macWindow && header}
         <PageHeaderSlot.Provider value={headerSlot}>
           <div className="main-content">
             {import.meta.env.MODE === "native" && <AppUpdates route={route} />}

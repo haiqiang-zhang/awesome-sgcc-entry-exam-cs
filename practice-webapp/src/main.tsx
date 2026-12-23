@@ -7,6 +7,16 @@ import { NativeQuestionLinks } from "./components/NativeQuestionLinks";
 import { PwaProvider } from "./pwa/PwaProvider";
 import "./styles.css";
 import "./pwa/viewport.css";
+import "./mac-window.css";
+
+// The same native bundle also runs in Android WebView and Windows Electron.
+if (
+  import.meta.env.MODE === "native" &&
+  navigator.userAgent.includes("Electron/") &&
+  navigator.userAgent.includes("Macintosh")
+) {
+  document.documentElement.classList.add("mac-desktop");
+}
 
 const Provider = import.meta.env.MODE === "native" ? React.Fragment : PwaProvider;
 
