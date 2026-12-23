@@ -83,6 +83,19 @@ export function AppUpdates({ route }: { route: Route }) {
     return () => clearTimeout(timer);
   }, [busy, state, query, warning]);
 
+  const retryAt = state?.retryAt;
+  const waiting = !!retryAt && retryAt > Date.now();
+  useEffect(() => {
+    if (!waiting || !retryAt) return;
+    const timer = setTimeout(
+      () => {
+        void query(automatic && !document.hidden ? "auto" : undefined);
+      },
+      Math.min(retryAt - Date.now() + 100, 2_147_483_647),
+    );
+    return () => clearTimeout(timer);
+  }, [automatic, query, retryAt, waiting]);
+
   if (unsupported) return null;
   const version = state?.version;
   const ready = state?.phase === "ready";
@@ -132,7 +145,7 @@ export function AppUpdates({ route }: { route: Route }) {
           : latest
             ? "已是最新版本"
             : "检查新版本";
-  const error = warning || state?.error;
+  const error = warning || (retryAt ? undefined : state?.error);
   return (
     <div className="settings-workspace">
       <Panel title="应用更新" className="app-update">
@@ -155,7 +168,7 @@ export function AppUpdates({ route }: { route: Route }) {
               <>
                 <Button
                   variant="outline"
-                  disabled={busy}
+                  disabled={busy || waiting}
                   onClick={() => void query("check")}
                 >
                   <RefreshCw className={checking ? "animate-spin" : ""} />
@@ -169,7 +182,7 @@ export function AppUpdates({ route }: { route: Route }) {
                     </Button>
                   ) : (
                     <Button
-                      disabled={busy}
+                      disabled={busy || (waiting && !ready)}
                       onClick={() =>
                         void query(ready ? "install" : "download", version)
                       }
@@ -208,6 +221,23 @@ export function AppUpdates({ route }: { route: Route }) {
         {error && (
           <p className="app-update-error" role="alert">
             {error}
+          </p>
+        )}
+        {retryAt && !warning && (
+          <p role="status">
+            {waiting
+              ? `GitHub 暂时限制了请求，${new Date(retryAt).toLocaleString(
+                  "zh-CN",
+                  {
+                    month: "numeric",
+                    day: "numeric",
+                    hour: "2-digit",
+                    minute: "2-digit",
+                    second: "2-digit",
+                    hour12: false,
+                  },
+                )} 后可重试。`
+              : "现在可以重新检查更新。"}
           </p>
         )}
         {state?.notice && <p role="status">{state.notice}</p>}

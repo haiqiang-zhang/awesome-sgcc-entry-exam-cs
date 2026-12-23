@@ -6,6 +6,7 @@ export interface UpdateState {
   target: UpdateTarget;
   phase: "idle" | "checking" | "downloading" | "ready" | "installing";
   checkedAt?: number;
+  retryAt?: number;
   version?: string;
   size?: number;
   received: number;

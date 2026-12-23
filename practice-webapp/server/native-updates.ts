@@ -1,6 +1,14 @@
 import { createHash, verify } from "node:crypto";
 import { createReadStream, createWriteStream } from "node:fs";
-import { lstat, mkdir, readdir, rename, rm } from "node:fs/promises";
+import {
+  lstat,
+  mkdir,
+  readdir,
+  readFile,
+  rename,
+  rm,
+  writeFile,
+} from "node:fs/promises";
 import { join } from "node:path";
 import { pipeline } from "node:stream/promises";
 import type { Express } from "express";
@@ -8,10 +16,11 @@ import type { UpdateState, UpdateTarget } from "../shared/app-update.ts";
 import { HttpError } from "./errors.ts";
 
 const repo = "haiqiang-zhang/awesome-sgcc-entry-exam-cs";
-const latest = "https://api.github.com/repos/" + repo + "/releases/latest";
-const releases = "https://github.com/" + repo + "/releases/download/v";
+const releasePage = "https://github.com/" + repo + "/releases/";
+const releases = releasePage + "download/v";
 const maxSize = 512 * 1024 * 1024;
 const interval = 6 * 60 * 60 * 1000;
+const retryDelay = 15 * 60 * 1000;
 const checksums = "SHA256SUMS.txt";
 const allowedOrigins = new Set([
   "https://github.com",
@@ -35,7 +44,6 @@ interface Offer {
   version: string;
   name: string;
   size: number;
-  digest?: string;
 }
 
 function requireValid(ok: unknown): asserts ok {
@@ -48,60 +56,138 @@ function versionNumber(version: string) {
   return version.split(".").reduce((n, part) => n * 1000 + Number(part), 0);
 }
 
-export function selectRelease(
-  data: unknown,
-  current: string,
-  target: UpdateTarget,
-): Offer | undefined {
-  const release = data as {
-    tag_name?: string;
-    draft?: boolean;
-    prerelease?: boolean;
-    assets?: { name: string; size: number; digest?: string; state: string }[];
-  };
-  requireValid(
-    release?.draft === false &&
-      release.prerelease === false &&
-      typeof release.tag_name === "string" &&
-      release.tag_name.startsWith("v"),
-  );
-  const version = release.tag_name.slice(1);
-  if (versionNumber(version) <= versionNumber(current)) return;
-  const name = "SGCC-Practice-" + version + "-" + target;
-  const assets = release.assets?.filter(
-    (a) => a.name === name && a.state === "uploaded",
-  );
-  if (assets?.length !== 1)
-    throw new HttpError(422, "新版安装包尚未就绪，请稍后再试。");
-  const { size, digest } = assets[0];
-  requireValid(Number.isSafeInteger(size) && size > 0 && size <= maxSize);
-  return { version, name, size, digest };
+function installerName(version: string, target: UpdateTarget) {
+  return "SGCC-Practice-" + version + "-" + target;
 }
 
-// Build URLs here, never accept a download URL or a path from the renderer.
-async function github(url: string, signal: AbortSignal, network: typeof fetch) {
-  for (let i = 0; i < 4; i++) {
-    const response = await network(url, {
-      signal,
-      redirect: "manual",
-      headers: { "User-Agent": "SGCC-Practice", "Accept-Encoding": "identity" },
-    });
-    if (response.status === 200 && response.body) return response;
+function offerFor(version: string, target: UpdateTarget, size: number): Offer {
+  requireValid(Number.isSafeInteger(size) && size > 0 && size <= maxSize);
+  return { version, name: installerName(version, target), size };
+}
+
+class RateLimit extends HttpError {
+  constructor(readonly retryAt: number) {
+    super(429, "GitHub 暂时限制了请求。");
+  }
+}
+
+function retryTime(headers: Headers) {
+  const after = headers.get("retry-after");
+  const delay =
+    after && /^\d+$/.test(after)
+      ? Date.now() + Number(after) * 1000
+      : Date.parse(after ?? "");
+  const reset =
+    headers.get("x-ratelimit-remaining") === "0"
+      ? Number(headers.get("x-ratelimit-reset")) * 1000
+      : 0;
+  const time = Math.max(delay || 0, reset || 0);
+  return Number.isSafeInteger(time) && time > Date.now()
+    ? time
+    : Date.now() + retryDelay;
+}
+
+const redirects = new Set([301, 302, 303, 307, 308]);
+
+// Some proxies reject HEAD. Only ask for the first byte in that case, and
+// cancel the body even if a server ignores Range. Do not retry rate limits.
+async function requestGithub(
+  url: string,
+  signal: AbortSignal,
+  network: typeof fetch,
+  probe: boolean,
+) {
+  const headers = {
+    "User-Agent": "SGCC-Practice",
+    "Accept-Encoding": "identity",
+  };
+  const init = { signal, redirect: "manual", headers } as const;
+  let response = await network(url, {
+    ...init,
+    method: probe ? "HEAD" : "GET",
+  });
+  if (
+    probe &&
+    (response.status === 405 ||
+      response.status === 501 ||
+      (response.status === 200 && !response.headers.has("content-length")))
+  ) {
     await response.body?.cancel();
-    if (response.status === 403 || response.status === 429)
-      throw new HttpError(429, "GitHub 暂时限制了请求，请稍后再试。");
-    if (![301, 302, 303, 307, 308].includes(response.status))
+    response = await network(url, {
+      ...init,
+      method: "GET",
+      headers: { ...headers, Range: "bytes=0-0" },
+    });
+  }
+  if (response.status !== 200 || probe) await response.body?.cancel();
+  if (response.status === 403 || response.status === 429) {
+    const h = response.headers;
+    if (
+      response.status === 429 ||
+      h.has("retry-after") ||
+      h.get("x-ratelimit-remaining") === "0"
+    )
+      throw new RateLimit(retryTime(h));
+    throw new HttpError(403, "GitHub 拒绝了请求，请检查网络或代理设置。");
+  }
+  return response;
+}
+
+// Only follow asset redirects to trusted origins, never URLs from the renderer.
+async function github(
+  url: string,
+  signal: AbortSignal,
+  network: typeof fetch,
+  probe = false,
+) {
+  for (let i = 0; i < 4; i++) {
+    const response = await requestGithub(url, signal, network, probe);
+    if (response.status === 200 && (probe || response.body)) return response;
+    if (probe && response.status === 206) return response;
+    if (!redirects.has(response.status))
       throw new HttpError(
         502,
-        url === latest ? unreachable : "下载失败，请稍后重试。",
+        probe ? "新版安装包尚未就绪，请稍后再试。" : "下载失败，请稍后重试。",
       );
-    const next = new URL(response.headers.get("location") ?? "", url);
-    requireValid(
-      allowedOrigins.has(next.origin) && !next.username && !next.password,
-    );
+    const location = response.headers.get("location");
+    const next = location && URL.parse(location, url);
+    if (
+      !next ||
+      !allowedOrigins.has(next.origin) ||
+      next.username ||
+      next.password
+    )
+      throw new HttpError(422, unverifiable);
     url = next.href;
   }
   throw new HttpError(502, unreachable);
+}
+
+// The canonical latest link identifies the stable release without a REST
+// request. Read only the redirect, never fetch or parse the release page.
+async function latestOffer(
+  current: string,
+  target: UpdateTarget,
+  signal: AbortSignal,
+  network: typeof fetch,
+) {
+  const timeout = AbortSignal.any([signal, AbortSignal.timeout(15000)]);
+  const url = releasePage + "latest";
+  const response = await requestGithub(url, timeout, network, true);
+  if (!redirects.has(response.status)) throw new HttpError(502, unreachable);
+  const prefix = releasePage + "tag/v";
+  const tag = URL.parse(response.headers.get("location") ?? "", url)?.href;
+  if (!tag?.startsWith(prefix))
+    throw new HttpError(422, "无法确认 GitHub 发布版本。");
+  const version = tag.slice(prefix.length);
+  if (versionNumber(version) <= versionNumber(current)) return;
+  const asset = releases + version + "/" + installerName(version, target);
+  const head = await github(asset, timeout, network, true);
+  const size =
+    head.status === 206
+      ? head.headers.get("content-range")?.match(/^bytes 0-0\/(\d+)$/)?.[1]
+      : head.headers.get("content-length");
+  return offerFor(version, target, Number(size));
 }
 
 async function smallFile(response: Response, limit: number) {
@@ -165,27 +251,93 @@ export class NativeUpdates {
     this.active?.abort();
   }
 
-  private async check(signal: AbortSignal) {
-    const res = await github(
-      latest,
-      AbortSignal.any([signal, AbortSignal.timeout(15000)]),
-      this.network,
-    );
-    const found = selectRelease(
-      JSON.parse((await smallFile(res, 1024 * 1024)).toString()),
-      this.build.version,
-      this.options.target,
-    );
+  // Only cache update metadata. Neither paths nor verification results are
+  // restored from disk. A cached installer must still pass signedChecksum.
+  private async readCheck() {
+    try {
+      const data = JSON.parse(
+        await readFile(join(this.options.directory, "check.json"), "utf8"),
+      );
+      if (
+        data.current !== this.build.version ||
+        data.target !== this.options.target
+      )
+        return;
+      const now = Date.now();
+      if (
+        Number.isSafeInteger(data.retryAt) &&
+        data.retryAt > now &&
+        data.retryAt <= now + 86400000
+      )
+        throw new RateLimit(data.retryAt);
+      if (
+        !Number.isSafeInteger(data.checkedAt) ||
+        data.checkedAt > now ||
+        data.checkedAt + interval <= now
+      )
+        return;
+      let offer: Offer | undefined;
+      if (data.version !== undefined) {
+        if (
+          typeof data.version !== "string" ||
+          versionNumber(data.version) <= versionNumber(this.build.version)
+        )
+          return;
+        offer = offerFor(data.version, this.options.target, data.size);
+      }
+      return { checkedAt: data.checkedAt as number, offer };
+    } catch (error) {
+      if (error instanceof RateLimit) throw error;
+      // Missing or invalid cache: fetch fresh metadata.
+    }
+  }
+
+  private async saveCheck(retryAt?: number) {
+    const { directory, target } = this.options;
+    const data = retryAt
+      ? { retryAt }
+      : {
+          checkedAt: this.state.checkedAt,
+          version: this.offer?.version,
+          size: this.offer?.size,
+        };
+    try {
+      await mkdir(directory, { recursive: true, mode: 0o700 });
+      await writeFile(
+        join(directory, "check.json"),
+        JSON.stringify({
+          current: this.build.version,
+          target,
+          ...data,
+        }),
+        { mode: 0o600 },
+      );
+    } catch {
+      // The in-memory schedule still works on a read-only filesystem.
+    }
+  }
+
+  private async check(signal: AbortSignal, automatic: boolean) {
+    const cache = await this.readCheck();
+    const cached = automatic ? cache : undefined;
+    const found = cached
+      ? cached.offer
+      : await latestOffer(
+          this.build.version,
+          this.options.target,
+          signal,
+          this.network,
+        );
     await this.cleanup;
     // Recheck a completed download after restarting. Never trust a cached flag
     // or reuse a partial installer when the release metadata changes.
     let verified: string | undefined;
     if (found) {
-      const cached = join(this.options.directory, found.name);
-      const info = await lstat(cached).catch(() => undefined);
+      const installer = join(this.options.directory, found.name);
+      const info = await lstat(installer).catch(() => undefined);
       if (info?.isFile() && info.size === found.size) {
         const expected = await this.signedChecksum(found, signal);
-        if ((await checksum(cached).catch(() => "")) === expected)
+        if ((await checksum(installer).catch(() => "")) === expected)
           verified = expected;
       }
     }
@@ -194,8 +346,9 @@ export class NativeUpdates {
     this.offer = found;
     this.state.version = found?.version;
     this.state.size = found?.size;
-    this.state.checkedAt = Date.now();
-    this.nextCheck = Date.now() + interval;
+    this.state.checkedAt = cached?.checkedAt ?? Date.now();
+    this.nextCheck = this.state.checkedAt + interval;
+    if (!cached) await this.saveCheck();
   }
 
   private async signedChecksum(offer: Offer, signal: AbortSignal) {
@@ -218,10 +371,7 @@ export class NativeUpdates {
       .filter((line) => line.slice(64) === "  " + offer.name);
     requireValid(entries.length === 1);
     const expected = entries[0].slice(0, 64);
-    requireValid(
-      /^[a-f0-9]{64}$/.test(expected) &&
-        (!offer.digest || offer.digest === "sha256:" + expected),
-    );
+    requireValid(/^[a-f0-9]{64}$/.test(expected));
     return expected;
   }
 
@@ -296,6 +446,12 @@ export class NativeUpdates {
     const offer = this.offer;
     const check = action === "auto" || action === "check";
     if (action === "auto" && Date.now() < this.nextCheck) return;
+    if (
+      (check || action === "download") &&
+      state.retryAt &&
+      Date.now() < state.retryAt
+    )
+      return;
     if (!check) {
       if (!offer || version !== offer.version)
         throw new HttpError(409, "请先检查更新。");
@@ -311,17 +467,21 @@ export class NativeUpdates {
       : action === "download"
         ? "downloading"
         : "installing";
+    state.retryAt = undefined;
     state.error = state.notice = undefined;
     if (action === "download") state.received = 0;
     const controller = (this.active = new AbortController());
     const work = check
-      ? this.check(controller.signal)
+      ? this.check(controller.signal, action === "auto")
       : action === "download"
         ? this.download(offer!, controller.signal)
         : this.install(offer!);
     void work
-      .catch((error) => {
-        if (check) this.nextCheck = Date.now() + 15 * 60 * 1000;
+      .catch(async (error) => {
+        if (error instanceof RateLimit) {
+          this.nextCheck = state.retryAt = error.retryAt;
+          await this.saveCheck(error.retryAt);
+        } else if (check) this.nextCheck = Date.now() + retryDelay;
         if (!controller.signal.aborted)
           state.error =
             error instanceof HttpError
